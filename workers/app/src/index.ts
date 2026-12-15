@@ -49,25 +49,61 @@ function escapeHtmlAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 }
 
+/** Reads the klash's first photo, or `null` when it has none or the read fails:
+ * a klash with no photo (or a hiccup fetching one) still gets a preview, just
+ * without an image — not worth failing the whole thing over. */
+async function fetchFirstPhotoUrl(
+  env: Env,
+  klashId: string,
+  init: RequestInit,
+): Promise<string | null> {
+  try {
+    const photoResponse = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/klash_photos?klash_id=eq.${klashId}&select=storage_path&order=created_at.asc&limit=1`,
+      init,
+    )
+    if (!photoResponse.ok) {
+      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { klashId })
+      return null
+    }
+    const [photo] = await photoResponse.json<KlashPhotoRow[]>()
+    return photo
+      ? `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${photo.storage_path}`
+      : null
+  } catch (error) {
+    console.warn('og-preview: photo read threw', { klashId, error: String(error) })
+    return null
+  }
+}
+
 /** Reads the klash's title/description and, if it has one, its first photo —
  * straight from PostgREST with the anon key, the same read a visitor's own
- * browser is allowed under RLS. Returns `null` for anything that isn't a
- * clean, complete read: a missing klash, a network error, a timeout. */
-async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPreview | null> {
+ * browser is allowed under RLS. Both reads run in parallel: the photo is only
+ * used once the klash itself came back. Returns `null` for anything that isn't
+ * a clean, complete read of the klash: a missing klash, a network error, a
+ * timeout. */
+export async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPreview | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     console.warn('og-preview: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing')
     return null
   }
 
-  const headers = {
-    apikey: env.SUPABASE_PUBLISHABLE_KEY,
-    authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+  const init: RequestInit = {
+    headers: {
+      apikey: env.SUPABASE_PUBLISHABLE_KEY,
+      authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   }
-  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS)
+
+  // Started before awaiting the klash so both round trips overlap; it never
+  // rejects, so it cannot surface as an unhandled rejection when the klash
+  // read below returns early.
+  const imageUrlPromise = fetchFirstPhotoUrl(env, klashId, init)
 
   const klashResponse = await fetch(
     `${env.SUPABASE_URL}/rest/v1/klashes_public?id=eq.${klashId}&select=title,description`,
-    { headers, signal },
+    init,
   )
   if (!klashResponse.ok) {
     console.warn(`og-preview: klash read failed with HTTP ${klashResponse.status}`, { klashId })
@@ -76,27 +112,7 @@ async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPrevie
   const [klash] = await klashResponse.json<KlashPreviewRow[]>()
   if (!klash) return null
 
-  let imageUrl: string | null = null
-  try {
-    const photoResponse = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/klash_photos?klash_id=eq.${klashId}&select=storage_path&order=created_at.asc&limit=1`,
-      { headers, signal },
-    )
-    if (photoResponse.ok) {
-      const [photo] = await photoResponse.json<KlashPhotoRow[]>()
-      if (photo) {
-        imageUrl = `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${photo.storage_path}`
-      }
-    } else {
-      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { klashId })
-    }
-  } catch (error) {
-    // A klash with no photo (or a hiccup fetching one) still gets a preview,
-    // just without an image — not worth failing the whole thing over.
-    console.warn('og-preview: photo read threw', { klashId, error: String(error) })
-  }
-
-  return { title: klash.title, description: klash.description, imageUrl }
+  return { title: klash.title, description: klash.description, imageUrl: await imageUrlPromise }
 }
 
 export default {
@@ -112,18 +128,21 @@ export default {
     if (!match) return env.ASSETS.fetch(request)
 
     const klashId = match[1]
-    const preview = await fetchKlashPreview(env, klashId).catch((error: unknown) => {
-      console.warn('og-preview: klash read threw', { klashId, error: String(error) })
-      return null
-    })
+    // The shell and the preview are independent: fetch them side by side.
+    const [preview, shellResponse] = await Promise.all([
+      fetchKlashPreview(env, klashId).catch((error: unknown) => {
+        console.warn('og-preview: klash read threw', { klashId, error: String(error) })
+        return null
+      }),
+      // Fetching the original request as-is, not `/index.html` directly: the
+      // asset server's `not_found_handling: 'single-page-application'` serves
+      // the shell for any unmatched path, but an *explicit* request for
+      // `/index.html` instead hits its URL-normalization redirect (a
+      // `/index.html` request is bounced to `/`) — this would otherwise send
+      // every klash link into a redirect loop back to the map.
+      env.ASSETS.fetch(request),
+    ])
 
-    // Fetching the original request as-is, not `/index.html` directly: the
-    // asset server's `not_found_handling: 'single-page-application'` serves
-    // the shell for any unmatched path, but an *explicit* request for
-    // `/index.html` instead hits its URL-normalization redirect (a
-    // `/index.html` request is bounced to `/`) — this would otherwise send
-    // every klash link into a redirect loop back to the map.
-    const shellResponse = await env.ASSETS.fetch(request)
     if (!preview) return shellResponse
 
     const title = `${preview.title} — ${SITE_NAME}`
