@@ -36,7 +36,10 @@ function redirectTo(location: string): Response {
 }
 
 async function resolveLink(env: Env, slug: string, count: boolean): Promise<ResolvedLink | null> {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    console.warn('campaign-redirect: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing')
+    return null
+  }
   const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/resolve_campaign_link`, {
     method: 'POST',
     headers: {
@@ -47,7 +50,12 @@ async function resolveLink(env: Env, slug: string, count: boolean): Promise<Reso
     body: JSON.stringify({ p_slug: slug, p_count: count }),
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   })
-  if (!response.ok) return null
+  if (!response.ok) {
+    console.warn(`campaign-redirect: resolve_campaign_link failed with HTTP ${response.status}`, {
+      slug,
+    })
+    return null
+  }
   const [link] = await response.json<ResolvedLink[]>()
   return link ?? null
 }
@@ -66,8 +74,12 @@ export async function handleCampaignRedirect(request: Request, env: Env): Promis
   let link: ResolvedLink | null = null
   try {
     link = await resolveLink(env, match[1].toLowerCase(), count)
-  } catch {
+  } catch (error) {
     // Outage or timeout: fall through to the home page below.
+    console.warn('campaign-redirect: resolve_campaign_link threw', {
+      slug: match[1].toLowerCase(),
+      error: String(error),
+    })
   }
   if (!link) return redirectTo(home)
 

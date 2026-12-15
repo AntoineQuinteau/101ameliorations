@@ -54,7 +54,10 @@ function escapeHtmlAttribute(value: string): string {
  * browser is allowed under RLS. Returns `null` for anything that isn't a
  * clean, complete read: a missing klash, a network error, a timeout. */
 async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPreview | null> {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    console.warn('og-preview: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing')
+    return null
+  }
 
   const headers = {
     apikey: env.SUPABASE_PUBLISHABLE_KEY,
@@ -66,7 +69,10 @@ async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPrevie
     `${env.SUPABASE_URL}/rest/v1/klashes_public?id=eq.${klashId}&select=title,description`,
     { headers, signal },
   )
-  if (!klashResponse.ok) return null
+  if (!klashResponse.ok) {
+    console.warn(`og-preview: klash read failed with HTTP ${klashResponse.status}`, { klashId })
+    return null
+  }
   const [klash] = await klashResponse.json<KlashPreviewRow[]>()
   if (!klash) return null
 
@@ -81,10 +87,13 @@ async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPrevie
       if (photo) {
         imageUrl = `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${photo.storage_path}`
       }
+    } else {
+      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { klashId })
     }
-  } catch {
+  } catch (error) {
     // A klash with no photo (or a hiccup fetching one) still gets a preview,
     // just without an image — not worth failing the whole thing over.
+    console.warn('og-preview: photo read threw', { klashId, error: String(error) })
   }
 
   return { title: klash.title, description: klash.description, imageUrl }
@@ -103,7 +112,10 @@ export default {
     if (!match) return env.ASSETS.fetch(request)
 
     const klashId = match[1]
-    const preview = await fetchKlashPreview(env, klashId).catch(() => null)
+    const preview = await fetchKlashPreview(env, klashId).catch((error: unknown) => {
+      console.warn('og-preview: klash read threw', { klashId, error: String(error) })
+      return null
+    })
 
     // Fetching the original request as-is, not `/index.html` directly: the
     // asset server's `not_found_handling: 'single-page-application'` serves
