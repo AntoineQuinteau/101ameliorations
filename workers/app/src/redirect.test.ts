@@ -30,7 +30,10 @@ function request(path: string, init?: RequestInit) {
   return new Request(`https://101ameliorations.org${path}`, init)
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('handleCampaignRedirect', () => {
   it('ignores other routes', async () => {
@@ -107,6 +110,24 @@ describe('handleCampaignRedirect', () => {
     stubRpc([{ ...ACTIVE_LINK, destination: '//evil.example' }])
     const response = await handleCampaignRedirect(request('/r/cpam-papillon'), env)
     expect(response?.headers.get('location')).toBe('https://101ameliorations.org/')
+  })
+
+  it.each([
+    ['http error', 'http-error' as const],
+    ['network failure', new Error('down')],
+  ])('logs a warning naming the slug on a %s', async (_name, rows) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stubRpc(rows)
+    await handleCampaignRedirect(request('/r/NoPe'), env)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0][1]).toMatchObject({ slug: 'nope' })
+  })
+
+  it('does not warn for an unknown or deactivated slug', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stubRpc([])
+    await handleCampaignRedirect(request('/r/nope'), env)
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('answers without Supabase configured', async () => {
