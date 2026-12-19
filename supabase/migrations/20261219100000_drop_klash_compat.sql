@@ -1,10 +1,9 @@
 -- Contract step of the klash -> report rename
--- (supabase/migrations/20261219090000_rename_klash_to_report.sql).
+-- (20261219090000_rename_klash_to_report.sql): drops the compatibility layer
+-- that kept the old names working for the bundle deployed before it.
 --
--- NOT applied yet: this folder is outside supabase/migrations on purpose.
--- Move this file into supabase/migrations (with a fresh timestamp) in the
--- release AFTER the rename is in production, once no deployed bundle still
--- uses the old names. A bundle built from the rename onwards never does.
+-- Safe once that migration and the bundle built with it are in production:
+-- no bundle from the rename onwards uses any of the names dropped here.
 
 drop view public.klashes_public;
 drop view public.klash_photos;
@@ -28,5 +27,3 @@ alter table public.comments drop column klash_id;
 alter table public.confirmations drop column klash_id;
 alter table public.status_changes drop column klash_id;
 drop function public.sync_legacy_klash_id();
-
--- And delete supabase/tests/legacy_klash_names_test.sql, which tests this layer.
