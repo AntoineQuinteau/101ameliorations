@@ -7,13 +7,15 @@ import { fr } from '../../i18n/fr'
 
 // Labelled with the titles of the pages they open, so a rename follows.
 const ROWS = [
+  { to: '/statuts', label: fr.statusGuide.title, hint: null },
   { to: '/export', label: fr.export.title, hint: fr.about.exportHint },
   { to: '/mentions-legales', label: fr.legal.notice.title, hint: null },
   { to: '/confidentialite', label: fr.legal.privacy.title, hint: null },
 ] as const
 
 /** "À propos" sheet (spec §6.1): the one place the map keeps its secondary
- * links — the public data export (§6.7) and the legal/privacy pages — so they
+ * links — the status guide, the public data export (§6.7) and the
+ * legal/privacy pages — so they
  * stay one tap away without taking up the bottom of the screen. A
  * `BottomSheet` like the map's other panels.
  *

@@ -718,6 +718,32 @@ export const fr = {
     exportHint: 'CSV, GeoJSON',
     howItWorks: 'Comment ça marche ?',
   },
+  statusGuide: {
+    title: "Les statuts d'un signalement",
+    intro:
+      "Chaque signalement porte un statut, affiché sur sa page et sur la carte. Il indique où en est le problème : trié par l'association, transmis à la collectivité, en cours de traitement ou corrigé.",
+    pathTitle: "Le parcours d'un signalement",
+    pathParagraphs: [
+      "L'association vérifie les nouveaux signalements. Elle transmet ceux qui sont fondés à la collectivité concernée et classe les autres en « Rejeté » ou « Doublon ».",
+      'La collectivité fait ensuite avancer le traitement, jusqu’à la résolution. Elle peut aussi prendre en compte directement un nouveau signalement, et rouvrir un signalement résolu si le problème revient.',
+      'Chaque changement de statut est daté et visible sur la page du signalement, parfois accompagné d’une note (par exemple « intervention programmée semaine 38 »).',
+    ],
+    statusesTitle: 'Ce que veut dire chaque statut',
+    descriptions: {
+      new: "Tout juste publié, en attente de vérification par l'association. Son auteur peut encore le modifier.",
+      transmitted: "Vérifié par l'association et transmis à la collectivité concernée.",
+      acknowledged: 'La collectivité a pris connaissance du problème.',
+      in_progress: 'Une intervention est programmée ou en cours.',
+      resolved:
+        'Le problème a été corrigé. Le signalement reste sur la carte 90 jours après sa résolution.',
+      rejected:
+        "Hors sujet, hors de la zone couverte ou non fondé. Il n'apparaît plus sur la carte.",
+      duplicate:
+        "Le même problème avait déjà été signalé : ce signalement renvoie vers l'original. Il n'apparaît plus sur la carte.",
+    },
+    confirmTip:
+      'Vous constatez un problème déjà signalé ? Confirmez-le (+1) depuis sa page plutôt que de le signaler à nouveau : le nombre de confirmations aide à prioriser les interventions.',
+  },
   welcome: {
     title: 'Bienvenue sur 101améliorations',
     purpose:

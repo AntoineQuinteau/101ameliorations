@@ -5,7 +5,8 @@ import { fr } from '../../i18n/fr'
 import { roleTone, statusTone } from '../../lib/reportPresentation'
 import { AUTHORITY_ARROWS, MODERATOR_ARROWS } from '../../lib/reportTransitions'
 import { userRoleSchema, type UserRole } from '../../types/profile'
-import { reportStatusSchema, type ReportStatus } from '../../types/report'
+import type { ReportStatus } from '../../types/report'
+import { StatusDescriptionList } from '../statusGuide/StatusDescriptionList'
 
 type Audience = 'anonymous' | UserRole
 type PermissionKey = keyof typeof fr.admin.help.permissions.rows
@@ -115,16 +116,7 @@ export function AdminHelp() {
       </Section>
 
       <Section title={help.statuses.title}>
-        <dl className="flex flex-col gap-3">
-          {reportStatusSchema.options.map((status) => (
-            <div key={status} className="flex flex-col gap-1 md:flex-row md:gap-3">
-              <dt className="shrink-0 md:w-48">
-                <Badge label={fr.status[status]} tone={statusTone(status)} />
-              </dt>
-              <dd>{help.statuses.descriptions[status]}</dd>
-            </div>
-          ))}
-        </dl>
+        <StatusDescriptionList descriptions={help.statuses.descriptions} />
       </Section>
 
       <Section title={help.flow.title}>
