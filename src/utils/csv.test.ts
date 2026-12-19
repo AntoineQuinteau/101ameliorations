@@ -12,6 +12,7 @@ function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
     epciSiren: '200067106',
     epciName: 'CA du Pays Basque',
     category: 'category_1',
+    categoryOther: null,
     importance: 'medium',
     status: 'new',
     title: 'Nid-de-poule',
@@ -32,11 +33,40 @@ describe('toCsv', () => {
     expect(csv.charCodeAt(0)).toBe(0xfeff)
   })
 
-  it('writes a snake_case header even with no rows', () => {
+  it('writes a French header even with no rows', () => {
     const csv = toCsv([])
     expect(csv.slice(1)).toBe(
-      'id,lat,lng,insee_code,commune,epci_siren,epci,category,importance,status,title,description,duplicate_of,confirmations_count,comments_count,created_at,updated_at,resolved_at',
+      'Identifiant,Latitude,Longitude,Code INSEE,Commune,SIREN intercommunalité,Intercommunalité,Catégorie,Importance,Statut,Titre,Description,Doublon de,Confirmations,Commentaires,Créé le,Modifié le,Résolu le',
     )
+  })
+
+  it('writes category, importance and status as their French labels', () => {
+    const [, dataLine] = toCsv([
+      makeReport({ category: 'category_2', importance: 'high', status: 'in_progress' }),
+    ]).split('\r\n')
+    expect(dataLine.split(',').slice(7, 10)).toEqual([
+      'Obstacle sur la piste',
+      'Élevée',
+      'En cours de traitement',
+    ])
+  })
+
+  it('writes the reporter\'s own precision for the "Autre" category', () => {
+    const [, dataLine] = toCsv([
+      makeReport({ category: 'category_7', categoryOther: 'Racines' }),
+    ]).split('\r\n')
+    expect(dataLine.split(',')[7]).toBe('Racines')
+  })
+
+  it('writes dates as numeric French dates in Paris time', () => {
+    const [, dataLine] = toCsv([
+      makeReport({
+        createdAt: '2026-09-01T10:00:00Z',
+        updatedAt: '2026-12-31T23:30:00Z',
+        resolvedAt: null,
+      }),
+    ]).split('\r\n')
+    expect(dataLine.split(',').slice(15)).toEqual(['01/09/2026 12:00', '01/01/2027 00:30', ''])
   })
 
   it('writes a plain value unquoted', () => {
