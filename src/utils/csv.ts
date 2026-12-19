@@ -15,8 +15,8 @@ function optionalDate(isoDate: string | null): string | null {
 // raw values.
 const COLUMNS: Array<{ key: CsvColumnKey; value: (row: ExportReport) => CsvValue }> = [
   { key: 'id', value: (row) => row.id },
-  { key: 'lat', value: (row) => row.lat },
-  { key: 'lng', value: (row) => row.lng },
+  { key: 'lat', value: (row) => frenchDecimal(row.lat) },
+  { key: 'lng', value: (row) => frenchDecimal(row.lng) },
   { key: 'inseeCode', value: (row) => row.inseeCode },
   { key: 'communeName', value: (row) => row.communeName },
   { key: 'epciSiren', value: (row) => row.epciSiren },
@@ -34,6 +34,16 @@ const COLUMNS: Array<{ key: CsvColumnKey; value: (row: ExportReport) => CsvValue
   { key: 'resolvedAt', value: (row) => optionalDate(row.resolvedAt) },
 ]
 
+// French-locale Excel splits a double-clicked CSV on semicolons and reads a
+// comma as the decimal mark, so the file follows that convention rather than
+// RFC 4180's comma separator.
+const SEPARATOR = ';'
+
+/** A coordinate with a decimal comma, as French-locale spreadsheets expect. */
+function frenchDecimal(value: number): string {
+  return String(value).replace('.', ',')
+}
+
 // Excel guesses Latin-1 for a plain UTF-8 file with no BOM, garbling accented
 // French text (titles, descriptions) — this makes it detect UTF-8 instead.
 const BOM = '\uFEFF'
@@ -41,19 +51,21 @@ const BOM = '\uFEFF'
 function escapeCsvField(value: CsvValue): string {
   if (value === null) return ''
   const text = String(value)
-  // RFC 4180: a field containing a comma, quote or line break must be
-  // quoted, with embedded quotes doubled.
-  if (/["\r\n,]/.test(text)) {
+  // RFC 4180 quoting, applied to the separator in use: a field containing it,
+  // a quote or a line break is quoted, with embedded quotes doubled.
+  if (/["\r\n;]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`
   }
   return text
 }
 
-/** Builds an RFC 4180 CSV from export rows (spec §6.7). */
+/** Builds a semicolon-separated CSV from export rows (spec §6.7). */
 export function toCsv(rows: ExportReport[]): string {
-  const header = COLUMNS.map((column) => escapeCsvField(fr.export.csvColumns[column.key])).join(',')
+  const header = COLUMNS.map((column) => escapeCsvField(fr.export.csvColumns[column.key])).join(
+    SEPARATOR,
+  )
   const lines = rows.map((row) =>
-    COLUMNS.map((column) => escapeCsvField(column.value(row))).join(','),
+    COLUMNS.map((column) => escapeCsvField(column.value(row))).join(SEPARATOR),
   )
   return BOM + [header, ...lines].join('\r\n')
 }
