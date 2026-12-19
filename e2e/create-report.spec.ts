@@ -120,7 +120,7 @@ test('create a report end to end, with inline login for a fresh user', async ({ 
 
   await page.getByRole('button', { name: 'Voir mon signalement' }).click()
 
-  await expect(page).toHaveURL(/\/k\/[0-9a-f-]+/)
+  await expect(page).toHaveURL(/\/s\d+$/)
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByText('Trou / bosse ou chaussée abîmée')).toBeVisible()
   await expect(page.getByText('Importance élevée')).toBeVisible()

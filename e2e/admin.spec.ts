@@ -124,7 +124,8 @@ test.describe('admin', () => {
         const word = kind === 'confirmations' ? /(\d+) confirmation/ : /(\d+) commentaire/
         return texts.map((text) => Number(word.exec(text)?.[1] ?? 0))
       }
-      const column = kind === 'confirmations' ? 5 : 6
+      // 1-based, after the reference and title columns.
+      const column = kind === 'confirmations' ? 6 : 7
       const cells = await page.locator(`tbody tr td:nth-child(${column})`).allInnerTexts()
       return cells.map(Number)
     }
