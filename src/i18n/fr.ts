@@ -57,6 +57,7 @@ export const fr = {
   },
   status: {
     new: 'Nouveau',
+    transmitted: 'Transmis',
     acknowledged: 'Pris en compte',
     in_progress: 'En cours de traitement',
     resolved: 'Résolu',

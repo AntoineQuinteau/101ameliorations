@@ -15,6 +15,7 @@ export function importanceTone(importance: ReportImportance): BadgeTone {
 export function statusTone(status: ReportStatus): BadgeTone {
   const tones: Record<ReportStatus, BadgeTone> = {
     new: 'blue',
+    transmitted: 'blue',
     acknowledged: 'indigo',
     in_progress: 'amber',
     resolved: 'gray',

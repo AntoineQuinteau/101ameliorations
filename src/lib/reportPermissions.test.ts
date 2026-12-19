@@ -4,6 +4,7 @@ import type { ReportStatus } from '../types/report'
 import type { UserRole } from '../types/profile'
 
 const NON_NEW_STATUSES: ReportStatus[] = [
+  'transmitted',
   'acknowledged',
   'in_progress',
   'resolved',

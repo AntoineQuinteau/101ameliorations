@@ -57,10 +57,17 @@ describe('canChangeReportStatus', () => {
 })
 
 describe('allowedNextStatuses', () => {
-  it('lists both arrows out of new for an admin', () => {
+  it('lists every arrow out of new for an admin', () => {
     expect(allowedNextStatuses('admin', 'new').sort()).toEqual(
-      ['acknowledged', 'duplicate', 'rejected'].sort(),
+      ['acknowledged', 'duplicate', 'rejected', 'transmitted'].sort(),
     )
+  })
+
+  it('lets a moderator transmit a new report, and an authority acknowledge it', () => {
+    expect(allowedNextStatuses('moderator', 'new')).toContain('transmitted')
+    expect(allowedNextStatuses('authority', 'new')).not.toContain('transmitted')
+    expect(allowedNextStatuses('authority', 'transmitted')).toEqual(['acknowledged'])
+    expect(allowedNextStatuses('moderator', 'transmitted')).toEqual([])
   })
 
   it('is empty for a plain user regardless of status', () => {
@@ -91,7 +98,7 @@ describe('UI mirror of can_change_report_status()', () => {
   )
 
   it('reads the matrix from the database test', () => {
-    expect(allowed.size).toBe(16)
+    expect(allowed.size).toBe(20)
   })
 
   const cases = Constants.public.Enums.user_role.flatMap((role) =>
