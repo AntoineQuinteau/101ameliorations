@@ -1,6 +1,6 @@
-# Klash — Spécification v1
+# 101améliorations — Spécification v1
 
-Application web (PWA) de signalement de problèmes sur les voies cyclables du Pays basque et du sud des Landes (CAPB + sud Landes). Les usagers signalent des « klashs » géolocalisés ; une association les modère ; l'agglomération les traite.
+Application web (PWA) de signalement de problèmes sur les voies cyclables du Pays basque et du sud des Landes (CAPB + sud Landes). Les usagers créent des signalements géolocalisés ; une association les modère ; l'agglomération les traite.
 
 Convention : toute la spec est en français, **tout le code, le schéma, les identifiants et les commentaires sont en anglais**.
 
@@ -8,9 +8,9 @@ Convention : toute la spec est en français, **tout le code, le schéma, les ide
 
 ## 1. Objectifs et principes
 
-- Signaler un klash en moins de 60 secondes depuis un téléphone, sans mot de passe.
+- Faire un signalement en moins de 60 secondes depuis un téléphone, sans mot de passe.
 - Données publiques en lecture, fiables en écriture (email vérifié).
-- Éviter les doublons plutôt que les subir : proposer la confirmation d'un klash existant.
+- Éviter les doublons plutôt que les subir : proposer la confirmation d'un signalement existant.
 - Cycle de vie explicite (nouveau → traité), avec traçabilité de qui a changé quoi.
 - Zéro serveur applicatif : Supabase (Postgres/PostGIS, Auth, Storage, RLS) + front statique sur Cloudflare Workers.
 - Export des données pour le plaidoyer auprès des collectivités.
@@ -21,15 +21,15 @@ Un utilisateur = un email vérifié. Pas de mot de passe (OTP par email). Les r�
 
 | Action                                                                                      | anonyme    | `user`     | `moderator` (asso) | `authority` (agglo) | `admin` |
 | ------------------------------------------------------------------------------------------- | ---------- | ---------- | ------------------ | ------------------- | ------- |
-| Voir carte, klashs, photos, commentaires                                                    | ✓          | ✓          | ✓                  | ✓                   | ✓       |
-| Créer un klash, ajouter des photos                                                          |            | ✓          | ✓                  | ✓                   | ✓       |
-| Confirmer (+1) un klash                                                                     |            | ✓          | ✓                  | ✓                   | ✓       |
+| Voir carte, signalements, photos, commentaires                                              | ✓          | ✓          | ✓                  | ✓                   | ✓       |
+| Créer un signalement, ajouter des photos                                                    |            | ✓          | ✓                  | ✓                   | ✓       |
+| Confirmer (+1) un signalement                                                               |            | ✓          | ✓                  | ✓                   | ✓       |
 | Commenter                                                                                   |            | ✓          | ✓                  | ✓                   | ✓       |
-| Modifier / supprimer **son** klash, ses photos, ses commentaires                            |            | ✓          | ✓                  | ✓                   | ✓       |
-| Modifier / supprimer / masquer **n'importe quel** klash, photo, commentaire                 |            |            | ✓                  |                     | ✓       |
+| Modifier / supprimer **son** signalement, ses photos, ses commentaires                      |            | ✓          | ✓                  | ✓                   | ✓       |
+| Modifier / supprimer / masquer **n'importe quel** signalement, photo, commentaire           |            |            | ✓                  |                     | ✓       |
 | Statuts de tri : `rejected`, `duplicate`, retour à `new`                                    |            |            | ✓                  |                     | ✓       |
 | Statuts de traitement : `acknowledged`, `in_progress`, `resolved`                           |            |            |                    | ✓                   | ✓       |
-| Voir l'email de l'auteur d'un klash (pour le recontacter)                                   |            |            | ✓                  | ✓                   | ✓       |
+| Voir l'email de l'auteur d'un signalement (pour le recontacter)                             |            |            | ✓                  | ✓                   | ✓       |
 | Export CSV / GeoJSON                                                                        | ✓ (public) | ✓          | ✓                  | ✓                   | ✓       |
 | Gérer les rôles                                                                             |            |            |                    |                     | ✓       |
 | Créer un émetteur, créer / désactiver des liens de campagne, voir leurs statistiques (§6.8) |            | (drapeau)¹ | (drapeau)¹         | (drapeau)¹          | ✓       |
@@ -38,11 +38,11 @@ Un utilisateur = un email vérifié. Pas de mot de passe (OTP par email). Les r�
 
 Règles :
 
-- Un `user` ne peut plus modifier catégorie/position/description de son klash une fois qu'il n'est plus en statut `new` (la collectivité a commencé à traiter). Il peut toujours commenter.
-- Les emails ne sont jamais exposés publiquement. On affiche `display_name` (pseudo choisi, sinon « Usager »). Pour `authority`, on affiche `organization` (ex. « CAPB »). Les rôles `moderator`, `authority` et `admin` peuvent consulter l'email de l'auteur d'un klash depuis la page détail (RPC `get_klash_author_contact(klash_id)`, security definer, journalisée). Cette consultation est mentionnée dans la politique de confidentialité.
+- Un `user` ne peut plus modifier catégorie/position/description de son signalement une fois qu'il n'est plus en statut `new` (la collectivité a commencé à traiter). Il peut toujours commenter.
+- Les emails ne sont jamais exposés publiquement. On affiche `display_name` (pseudo choisi, sinon « Usager »). Pour `authority`, on affiche `organization` (ex. « CAPB »). Les rôles `moderator`, `authority` et `admin` peuvent consulter l'email de l'auteur d'un signalement depuis la page détail (RPC `get_report_author_contact(report_id)`, security definer, journalisée). Cette consultation est mentionnée dans la politique de confidentialité.
 - Tout changement de statut est historisé avec l'auteur et une note optionnelle.
 
-## 3. Cycle de vie d'un klash
+## 3. Cycle de vie d'un signalement
 
 ```
 new ──(moderator)──> rejected | duplicate
@@ -51,11 +51,11 @@ resolved ──(authority)──> in_progress   (réouverture)
 rejected | duplicate ──(moderator)──> new   (erreur de tri)
 ```
 
-Un klash `duplicate` référence l'original (`duplicate_of`) ; l'app affiche « voir le signalement original ».
+Un signalement `duplicate` référence l'original (`duplicate_of`) ; l'app affiche « voir le signalement original ».
 
 ## 4. Modèle de données (Supabase / Postgres + PostGIS)
 
-Migrations versionnées dans `supabase/migrations/`. Schéma cible :
+Migrations versionnées dans `supabase/migrations/`. Dans le code et le schéma, un signalement est un `report` (l'ancien nom « klash » ne survit que dans l'identifiant du bucket Storage `klash-photos`, dans les clés de brouillon du navigateur et, le temps d'une version, dans une couche de compatibilité ; voir le README, section « Base de données »). Schéma cible :
 
 ```sql
 create extension if not exists postgis;
@@ -63,16 +63,16 @@ create extension if not exists postgis;
 create type user_role as enum ('user', 'moderator', 'authority', 'admin');
 
 -- Labels live in the i18n messages file (fr.category), keyed by these enum
--- values. 'category_7' ("Autre (préciser)") pairs with klashes.category_other,
+-- values. 'category_7' ("Autre (préciser)") pairs with reports.category_other,
 -- a required free-text precision (forbidden for every other category).
-create type klash_category as enum (
+create type report_category as enum (
   'category_1', 'category_2', 'category_3', 'category_4', 'category_5',
   'category_6', 'category_7'
 );
 
-create type klash_importance as enum ('low', 'medium', 'high');
+create type report_importance as enum ('low', 'medium', 'high');
 
-create type klash_status as enum (
+create type report_status as enum (
   'new', 'acknowledged', 'in_progress', 'resolved', 'rejected', 'duplicate'
 );
 
@@ -85,18 +85,18 @@ create table profiles (
   created_at    timestamptz not null default now()
 );
 
-create table klashes (
+create table reports (
   id                  uuid primary key default gen_random_uuid(),
   author_id           uuid not null references profiles (id),
   location            geography(point, 4326) not null,
-  category            klash_category not null,
+  category            report_category not null,
   category_other      text check (char_length(category_other) <= 120),
-  importance          klash_importance not null default 'medium',
-  status              klash_status not null default 'new',
+  importance          report_importance not null default 'medium',
+  status              report_status not null default 'new',
   title               text not null check (char_length(title) between 5 and 120),
   description         text check (char_length(description) <= 2000),
   proposed_solution   text check (char_length(proposed_solution) <= 2000),
-  duplicate_of        uuid references klashes (id),
+  duplicate_of        uuid references reports (id),
   confirmations_count integer not null default 0,
   comments_count      integer not null default 0,
   created_at          timestamptz not null default now(),
@@ -110,12 +110,12 @@ create table klashes (
   epci_siren          char(9),            -- intercommunalité (EPCI)
   epci_name           text
 );
-create index klashes_location_idx on klashes using gist (location);
-create index klashes_created_at_idx on klashes (created_at desc);
-create index klashes_status_idx on klashes (status);
+create index reports_location_idx on reports using gist (location);
+create index reports_created_at_idx on reports (created_at desc);
+create index reports_status_idx on reports (status);
 
 -- Reference table of French communes (INSEE code, name, EPCI, boundary) used to
--- fill the klashes' administrative area. Read-only for clients; rewritten only
+-- fill the reports' administrative area. Read-only for clients; rewritten only
 -- by a migration, once per COG year (see scripts/build-communes-migration.ts).
 create table communes (
   insee_code  char(5) primary key,
@@ -127,11 +127,11 @@ create table communes (
 );
 create index communes_geom_idx on communes using gist (geom);
 
-create table klash_photos (
+create table report_photos (
   id            uuid primary key default gen_random_uuid(),
-  klash_id      uuid not null references klashes (id) on delete cascade,
+  report_id      uuid not null references reports (id) on delete cascade,
   author_id     uuid not null references profiles (id),
-  storage_path  text not null,             -- 'klash-photos/{klash_id}/{uuid}.jpg'
+  storage_path  text not null,             -- 'klash-photos/{report_id}/{uuid}.jpg'
   width         integer,
   height        integer,
   created_at    timestamptz not null default now()
@@ -139,7 +139,7 @@ create table klash_photos (
 
 create table comments (
   id          uuid primary key default gen_random_uuid(),
-  klash_id    uuid not null references klashes (id) on delete cascade,
+  report_id    uuid not null references reports (id) on delete cascade,
   author_id   uuid not null references profiles (id),
   body        text not null check (char_length(body) between 1 and 1000),
   hidden      boolean not null default false,   -- soft-moderation by moderator/admin
@@ -148,18 +148,18 @@ create table comments (
 );
 
 create table confirmations (
-  klash_id    uuid not null references klashes (id) on delete cascade,
+  report_id    uuid not null references reports (id) on delete cascade,
   user_id     uuid not null references profiles (id) on delete cascade,
   created_at  timestamptz not null default now(),
-  primary key (klash_id, user_id)
+  primary key (report_id, user_id)
 );
 
 create table status_changes (
   id          uuid primary key default gen_random_uuid(),
-  klash_id    uuid not null references klashes (id) on delete cascade,
+  report_id    uuid not null references reports (id) on delete cascade,
   changed_by  uuid not null references profiles (id),
-  from_status klash_status not null,
-  to_status   klash_status not null,
+  from_status report_status not null,
+  to_status   report_status not null,
   note        text check (char_length(note) <= 500),
   created_at  timestamptz not null default now()
 );
@@ -170,16 +170,16 @@ Suivi des campagnes (§6.8), migration `20261009090000_campaign_links.sql` : `pr
 Triggers et fonctions :
 
 - `handle_new_user()` : crée la ligne `profiles` à l'inscription.
-- `set_updated_at()` sur `klashes` et `comments`.
+- `set_updated_at()` sur `reports` et `comments`.
 - Compteurs `confirmations_count` / `comments_count` maintenus par trigger (les commentaires `hidden` ne comptent pas).
-- `enforce_service_area()` : rejette un klash hors zone (bbox lat 42.70–45.00, lon -2.30 à 0.50, stockée en table `settings` pour être ajustable sans migration). Le front lit aussi cette ligne au runtime (`useServiceArea()`), avec la constante compilée `SERVICE_AREA_BBOX` comme repli pour la première frame — éditer la ligne dans Supabase change donc le comportement de l'app sans redéploiement.
+- `enforce_service_area()` : rejette un signalement hors zone (bbox lat 42.70–45.00, lon -2.30 à 0.50, stockée en table `settings` pour être ajustable sans migration). Le front lit aussi cette ligne au runtime (`useServiceArea()`), avec la constante compilée `SERVICE_AREA_BBOX` comme repli pour la première frame — éditer la ligne dans Supabase change donc le comportement de l'app sans redéploiement.
 - `enforce_status_transition()` : vérifie que la transition est autorisée pour le rôle courant, insère la ligne dans `status_changes`, renseigne `resolved_at`.
-- `enforce_rate_limit()` : max 250 klashs / 24 h et 50 commentaires / 24 h par utilisateur.
-- `enforce_photo_limit()` : max 12 photos par klash.
-- `set_klash_admin_area()` : à chaque création ou changement de position, renseigne `insee_code`, `commune_name`, `epci_siren` et `epci_name` d'après la table `communes` (commune qui contient le point, sinon la plus proche à moins de ~100 m, pour absorber la simplification des contours et le trait de côte ; sinon `null`). Sur toute autre modification, ces colonnes sont restaurées : aucune valeur envoyée par un client n'est conservée. Elles sont figées au moment du signalement (une fusion de communes ultérieure ne réécrit pas l'historique) ; `refresh_klash_admin_areas()` les recalcule à la demande (appelée par la migration qui charge un nouveau millésime de `communes`).
-- Vue publique `klashes_public` exposant `author_display_name` sans jamais joindre l'email.
-- RPC `klashes_nearby(lat, lng, radius_m)` : klashs actifs (hors `rejected`/`duplicate`/`resolved` depuis > 30 j) dans un rayon, pour la détection de doublons.
-- RPC `klashes_in_bbox(min_lat, min_lng, max_lat, max_lng, filters)` pour la carte.
+- `enforce_rate_limit()` : max 250 signalements / 24 h et 50 commentaires / 24 h par utilisateur.
+- `enforce_photo_limit()` : max 12 photos par signalement.
+- `set_report_admin_area()` : à chaque création ou changement de position, renseigne `insee_code`, `commune_name`, `epci_siren` et `epci_name` d'après la table `communes` (commune qui contient le point, sinon la plus proche à moins de ~100 m, pour absorber la simplification des contours et le trait de côte ; sinon `null`). Sur toute autre modification, ces colonnes sont restaurées : aucune valeur envoyée par un client n'est conservée. Elles sont figées au moment du signalement (une fusion de communes ultérieure ne réécrit pas l'historique) ; `refresh_report_admin_areas()` les recalcule à la demande (appelée par la migration qui charge un nouveau millésime de `communes`).
+- Vue publique `reports_public` exposant `author_display_name` sans jamais joindre l'email.
+- RPC `reports_nearby(lat, lng, radius_m)` : signalements actifs (hors `rejected`/`duplicate`/`resolved` depuis > 30 j) dans un rayon, pour la détection de doublons.
+- RPC `reports_in_bbox(min_lat, min_lng, max_lat, max_lng, filters)` pour la carte.
 
 ## 5. Sécurité (RLS)
 
@@ -188,12 +188,12 @@ RLS activé sur toutes les tables. Fonction helper `current_user_role()` (securi
 Résumé des policies :
 
 - `profiles` : select public limité (id, display_name, role, organization via la vue) ; update de sa propre ligne sauf `role` ; `role` modifiable par `admin` uniquement.
-- `klashes` : select public ; insert si `auth.uid() = author_id` ; update par auteur si `status = 'new'`, par `moderator`/`admin` sans restriction, par `authority` uniquement sur `status` (contrôlé par trigger) ; delete par auteur ou `moderator`/`admin`.
-- `klash_photos` : select public ; insert par auteur du klash ; delete par auteur, `moderator`, `admin`.
+- `reports` : select public ; insert si `auth.uid() = author_id` ; update par auteur si `status = 'new'`, par `moderator`/`admin` sans restriction, par `authority` uniquement sur `status` (contrôlé par trigger) ; delete par auteur ou `moderator`/`admin`.
+- `report_photos` : select public ; insert par auteur du signalement ; delete par auteur, `moderator`, `admin`.
 - `comments` : select public où `hidden = false` (ou rôle ≥ moderator) ; insert authentifié ; update/delete par auteur, `moderator`, `admin`.
-- `confirmations` : select public ; insert/delete par `user_id = auth.uid()`. Un auteur ne peut pas confirmer son propre klash.
+- `confirmations` : select public ; insert/delete par `user_id = auth.uid()`. Un auteur ne peut pas confirmer son propre signalement.
 - `status_changes` : select public ; insert uniquement via trigger.
-- Storage bucket `klash-photos` : lecture publique, upload authentifié limité à `image/jpeg|png|webp` et 2 Mo, chemin préfixé par un `klash_id` dont l'utilisateur est l'auteur.
+- Storage bucket `klash-photos` : lecture publique, upload authentifié limité à `image/jpeg|png|webp` et 2 Mo, chemin préfixé par un `report_id` dont l'utilisateur est l'auteur.
 
 Anti-abus :
 
@@ -205,15 +205,15 @@ Anti-abus :
 
 Une seule application responsive. Routes :
 
-| Route        | Contenu                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| `/`          | Carte plein écran + liste (panneau latéral sur desktop, feuille glissante sur mobile)      |
-| `/k/:id`     | Détail d'un klash (page ; modale par-dessus la carte depuis la carte sur ordinateur, §6.3) |
-| `/new`       | Création (feuille/modale par-dessus la carte)                                              |
-| `/login`     | Saisie email → saisie du code OTP                                                          |
-| `/me`        | Mes klashs, mon pseudo                                                                     |
-| `/admin`     | Modération et traitement (rôles ≥ moderator)                                               |
-| `/campaigns` | Liens de campagne et leurs résultats (droit `can_manage_campaigns`, §6.8)                  |
+| Route        | Contenu                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| `/`          | Carte plein écran + liste (panneau latéral sur desktop, feuille glissante sur mobile)            |
+| `/k/:id`     | Détail d'un signalement (page ; modale par-dessus la carte depuis la carte sur ordinateur, §6.3) |
+| `/new`       | Création (feuille/modale par-dessus la carte)                                                    |
+| `/login`     | Saisie email → saisie du code OTP                                                                |
+| `/me`        | Mes signalements, mon pseudo                                                                     |
+| `/admin`     | Modération et traitement (rôles ≥ moderator)                                                     |
+| `/campaigns` | Liens de campagne et leurs résultats (droit `can_manage_campaigns`, §6.8)                        |
 
 Les pages secondaires (détail, connexion, `/me`, `/admin`, `/campaigns`, export, mentions légales, confidentialité, 404) portent un lien « Retour » : il revient à la page précédente de l'app quand il y en a une, sinon (première page de l'onglet, ex. lien direct, y compris quand il a été redirigé vers `/login`) à la carte. Le détail ouvert en modale (§6.3) porte à la place un bouton de fermeture.
 
@@ -222,20 +222,20 @@ Les pages secondaires (détail, connexion, `/me`, `/admin`, `/campaigns`, export
 - Leaflet (react-leaflet), tuiles MapTiler (style « Streets » ou « Outdoor », clé restreinte aux domaines de l'app). Vue initiale : centre Bayonne (43.49, -1.47), zoom 10 (11 sur ordinateur, appareil à pointeur fin), zoom minimum 8 (pour que la zone de service élargie tienne dans un viewport), zoom maximum 20 en plan et 22 en vue satellite (zoom natif de chaque tuileset), contrainte aux bounds de la zone de service.
 - Couche satellite en alternative au plan (tuiles MapTiler `satellite-v2`), bascule directe via un bouton flottant icône (pas de modale de choix — un tap suffit pour deux couches), dernier choix mémorisé en local sur l'appareil.
 - Marqueurs colorés par importance, icône par catégorie, style atténué pour `resolved`. Clustering (`leaflet.markercluster`) resserré (rayon 40 px, désactivé à partir du zoom 16) : les marqueurs ne se regroupent que s'ils se chevaucheraient.
-- Chargement des klashs par bbox à chaque déplacement (debounce 300 ms), via `klashes_in_bbox`.
-- Filtres (panneau latéral desktop / feuille mobile) : catégorie (multi), importance (multi), statut (multi, parmi les statuts que la carte affiche : `new`, `acknowledged`, `in_progress`, `resolved`), période (7, 30 ou 90 derniers jours, fenêtre glissante). Dans chaque groupe, aucune sélection = tout afficher (c'est le défaut) ; sélectionner une ou plusieurs valeurs restreint la carte à celles-ci. Les klashs `rejected`/`duplicate` ne sont jamais sur la carte et les `resolved` en disparaissent après 90 jours — tous restent présents dans l'export. Les filtres s'appliquent en direct, avec le nombre de signalements de la zone visible ; « Réinitialiser » n'est actif que si un filtre l'est (sur mobile, en pied de feuille à côté du bouton principal « Voir les N signalements »). Quand les filtres masquent tous les klashs de la zone visible, la carte l'indique avec un bouton « Réinitialiser ». Tri : plus récent, plus confirmé. Case « uniquement la zone visible ». Filtres reflétés dans l'URL (partageables).
+- Chargement des signalements par bbox à chaque déplacement (debounce 300 ms), via `reports_in_bbox`.
+- Filtres (panneau latéral desktop / feuille mobile) : catégorie (multi), importance (multi), statut (multi, parmi les statuts que la carte affiche : `new`, `acknowledged`, `in_progress`, `resolved`), période (7, 30 ou 90 derniers jours, fenêtre glissante). Dans chaque groupe, aucune sélection = tout afficher (c'est le défaut) ; sélectionner une ou plusieurs valeurs restreint la carte à celles-ci. Les signalements `rejected`/`duplicate` ne sont jamais sur la carte et les `resolved` en disparaissent après 90 jours — tous restent présents dans l'export. Les filtres s'appliquent en direct, avec le nombre de signalements de la zone visible ; « Réinitialiser » n'est actif que si un filtre l'est (sur mobile, en pied de feuille à côté du bouton principal « Voir les N signalements »). Quand les filtres masquent tous les signalements de la zone visible, la carte l'indique avec un bouton « Réinitialiser ». Tri : plus récent, plus confirmé. Case « uniquement la zone visible ». Filtres reflétés dans l'URL (partageables).
 - **Modale de première visite**, affichée uniquement sur la carte (`/`, jamais sur `/k/:id` — y compris quand le détail est ouvert en modale par-dessus la carte —, `/login`, `/new` ni les pages légales) à un visiteur non connecté qui ne l'a pas encore vue. Contenu court : à quoi sert le site ; comment signaler (« Signaler là où je suis », appui long sur mobile ou clic sur ordinateur puis « Signaler ici ») ; pour envoyer un signalement il faut un compte, créé avec une adresse email et un code reçu par email, sans mot de passe ; pourquoi, en une ligne (crédibilité et responsabilité des signalements, possibilité d'être recontacté pour un complément d'information — l'email n'est jamais affiché publiquement, cf. §2). Deux actions : « Voir la carte » (principale) et un lien vers `/login`. Pas de case à cocher : toute fermeture (bouton, lien, Échap, clic sur le fond) mémorise « vu » en `localStorage` (accès protégé, la page fonctionne sans). Un utilisateur déjà connecté ne la voit pas. Elle ne s'empile pas avec le bandeau d'installation (§7), retenu tant qu'elle est ouverte ou attendue. Rouvrable depuis la feuille « À propos » (« Comment ça marche ? »).
 - Mobile : bouton flottant **« Signaler ici »** (utilise la géoloc) + tap long sur la carte pour signaler à un point précis. Desktop : clic sur la carte → pin → « Signaler ici ».
-- Contrôles flottants façon maps.me, communs à la carte et à la création (§6.2) : bouton de type de carte (icône calques) en haut à gauche, filtres (icône entonnoir, avec pastille si des filtres sont actifs) juste en dessous, « À propos » (icône ⓘ) juste en dessous du bouton de filtres, profil (icône silhouette) en haut à droite, compteur total des signalements en haut au centre (pastille non cliquable, le nombre mis en avant en gros sur une pastille de couleur, suivi de « signalements ! » ; au-delà de 1 000, nombre abrégé « 1,7k » ; tous statuts sauf `rejected` et `duplicate`, résolus compris quelle que soit leur ancienneté, indépendant de la vue et des filtres), zoom (+/−) et « Ma position » (icône cible, géoloc — sur tous les appareils, pas seulement mobile) en colonne à droite. Le bouton « À propos » ouvre une feuille qui regroupe la réouverture de la modale de première visite (« Comment ça marche ? ») et les liens secondaires : export des données (§6.7), mentions légales et politique de confidentialité — ils ne sont plus affichés en permanence au bas de la carte. Pour les rôles `moderator`, `authority` et `admin`, un bouton « Administration » (icône bouclier) s'ajoute sous le bouton profil, avec en pastille le nombre de klashs « à trier » (§6.6) ; affiché sur tous les appareils, sauf quand la fenêtre fait moins de 400 px de haut (téléphone en paysage), où la colonne zoom/position le recouvrirait — le lien de `/me` reste alors disponible.
+- Contrôles flottants façon maps.me, communs à la carte et à la création (§6.2) : bouton de type de carte (icône calques) en haut à gauche, filtres (icône entonnoir, avec pastille si des filtres sont actifs) juste en dessous, « À propos » (icône ⓘ) juste en dessous du bouton de filtres, profil (icône silhouette) en haut à droite, compteur total des signalements en haut au centre (pastille non cliquable, le nombre mis en avant en gros sur une pastille de couleur, suivi de « signalements ! » ; au-delà de 1 000, nombre abrégé « 1,7k » ; tous statuts sauf `rejected` et `duplicate`, résolus compris quelle que soit leur ancienneté, indépendant de la vue et des filtres), zoom (+/−) et « Ma position » (icône cible, géoloc — sur tous les appareils, pas seulement mobile) en colonne à droite. Le bouton « À propos » ouvre une feuille qui regroupe la réouverture de la modale de première visite (« Comment ça marche ? ») et les liens secondaires : export des données (§6.7), mentions légales et politique de confidentialité — ils ne sont plus affichés en permanence au bas de la carte. Pour les rôles `moderator`, `authority` et `admin`, un bouton « Administration » (icône bouclier) s'ajoute sous le bouton profil, avec en pastille le nombre de signalements « à trier » (§6.6) ; affiché sur tous les appareils, sauf quand la fenêtre fait moins de 400 px de haut (téléphone en paysage), où la colonne zoom/position le recouvrirait — le lien de `/me` reste alors disponible.
 
 ### 6.2 Création (`/new`)
 
 Étapes dans une feuille glissante, la carte reste visible derrière. Tant que la position n'est pas validée (étapes position et doublons), le pin reste déplaçable et la carte porte les mêmes contrôles flottants que la carte principale (§6.1) — bascule de couche, zoom, « Ma position » — avec une différence : le bouton « Ma position » y recentre la vue **et** déplace le pin (le pin reste ensuite déplaçable normalement). L'écran de reprise de brouillon ne les propose pas, pin compris : « Reprendre ma déclaration » remplace la position par celle du brouillon, ce qui effacerait tout ajustement fait sur cet écran, et « Commencer ici » mène à l'étape position, où ils sont disponibles. Une fois l'étape formulaire atteinte, la position est figée : le pin n'est plus déplaçable et ces contrôles disparaissent (ils n'ont plus d'objet, et resteraient sinon à flotter inutilement par-dessus la feuille) ; une localisation encore en cours à ce moment-là est abandonnée :
 
 1. **Position** : pin déplaçable, adresse approximative affichée (reverse geocoding Nominatim, facultatif, avec cache). Précision GPS affichée si < 50 m sinon avertissement « affinez la position » — uniquement quand le pin est sur une position GPS (géoloc à l'ouverture, « Signaler ici », « Ma position »), pas après un placement à la main (tap long, déplacement du pin, position d'un brouillon ou d'une photo).
-2. **Doublons** : appel `klashes_nearby(50 m)`. S'il y a des résultats : liste avec « C'est le même problème → je confirme » (crée une `confirmation` et termine) ou « Non, c'est un autre problème → continuer ».
+2. **Doublons** : appel `reports_nearby(50 m)`. S'il y a des résultats : liste avec « C'est le même problème → je confirme » (crée une `confirmation` et termine) ou « Non, c'est un autre problème → continuer ».
 3. **Formulaire** : catégorie (liste déroulante obligatoire, sans valeur par défaut ; « Autre (préciser) » ouvre un champ libre requis), importance (3 boutons), titre, description, proposition de solution (facultative), photos (jusqu'à 12 : caméra ou fichier ; compression côté client à 1600 px max / qualité 0.8 avec `browser-image-compression`, avec un maximum de 4 compressions/uploads en parallèle ; EXIF supprimé sauf lecture préalable du GPS pour proposer « utiliser la position de la photo ? », uniquement si elle est dans la zone de service ; la carte se recentre alors sur le pin).
-4. **Envoi** : si non connecté, étape login inline (email → code ; le texte d'introduction explique qu'un code arrive par email, sans mot de passe, et pourquoi : signalements crédibles, possibilité d'être recontacté), le brouillon est conservé en mémoire pendant l'auth. Insert du klash puis upload des photos puis insert `klash_photos`. Écran de confirmation avec lien de partage.
+4. **Envoi** : si non connecté, étape login inline (email → code ; le texte d'introduction explique qu'un code arrive par email, sans mot de passe, et pourquoi : signalements crédibles, possibilité d'être recontacté), le brouillon est conservé en mémoire pendant l'auth. Insert du signalement puis upload des photos puis insert `report_photos`. Écran de confirmation avec lien de partage.
 
 Hors zone de service : message clair et blocage avant le formulaire. Un pin qui sort de la zone après l'étape position (déplacé à l'étape doublons) ramène à l'étape position.
 
@@ -261,17 +261,17 @@ Hors v1 : file d'attente hors-ligne des signalements (Background Sync) — voir 
 
 ### 6.5 Mon espace (`/me`)
 
-Liste de mes klashs avec statut, mes confirmations, modification du pseudo, suppression de compte (RGPD : anonymise les klashs — `author_id` vers un profil « compte supprimé » — plutôt que les supprimer, pour préserver la donnée collective ; l'utilisateur en est informé).
+Liste de mes signalements avec statut, mes confirmations, modification du pseudo, suppression de compte (RGPD : anonymise les signalements — `author_id` vers un profil « compte supprimé » — plutôt que les supprimer, pour préserver la donnée collective ; l'utilisateur en est informé).
 
 ### 6.6 Administration (`/admin`, rôles ≥ moderator)
 
-Points d'entrée (rôles ≥ moderator uniquement, jamais affichés aux autres) : un lien « Accéder à l'administration » dans `/me`, et le bouton bouclier de la carte (§6.1), sur tous les appareils. Masquer un lien n'est que cosmétique : la garde de route et la RLS font foi. Mise en page : sous 768 px, la table des klashs devient une liste de cartes et les filtres passent sur deux colonnes ; à partir de 768 px, table et filtres en ligne.
+Points d'entrée (rôles ≥ moderator uniquement, jamais affichés aux autres) : un lien « Accéder à l'administration » dans `/me`, et le bouton bouclier de la carte (§6.1), sur tous les appareils. Masquer un lien n'est que cosmétique : la garde de route et la RLS font foi. Mise en page : sous 768 px, la table des signalements devient une liste de cartes et les filtres passent sur deux colonnes ; à partir de 768 px, table et filtres en ligne.
 
-- Table paginée de tous les klashs avec filtres (statut, catégorie, période, zone), tri, recherche texte. Le tri porte sur la date de création, les confirmations ou les commentaires (par défaut : plus récents d'abord), s'applique côté serveur avec un départage stable pour que la pagination reste cohérente, et se reflète dans l'URL comme les filtres ; « Réinitialiser » le remet au défaut. Les en-têtes de colonnes sont des boutons (`aria-sort`) ; sous 768 px, une liste déroulante « Trier par » les remplace. Pastille « Solution proposée » sur les klashs qui en ont une.
+- Table paginée de tous les signalements avec filtres (statut, catégorie, période, zone), tri, recherche texte. Le tri porte sur la date de création, les confirmations ou les commentaires (par défaut : plus récents d'abord), s'applique côté serveur avec un départage stable pour que la pagination reste cohérente, et se reflète dans l'URL comme les filtres ; « Réinitialiser » le remet au défaut. Les en-têtes de colonnes sont des boutons (`aria-sort`) ; sous 768 px, une liste déroulante « Trier par » les remplace. Pastille « Solution proposée » sur les signalements qui en ont une.
 - Actions par lot : changer le statut, marquer doublon (sélection de l'original), supprimer.
-- File « à trier » : klashs `new` de plus de 7 jours.
+- File « à trier » : signalements `new` de plus de 7 jours.
 - `admin` uniquement : gestion des rôles (rechercher un profil par email via RPC security definer, changer le rôle, renseigner `organization`).
-- Statistiques simples : klashs par statut, par catégorie, par mois, délai moyen de résolution.
+- Statistiques simples : signalements par statut, par catégorie, par mois, délai moyen de résolution.
 
 ### 6.8 Liens de campagne (`/r/:slug`)
 
@@ -280,11 +280,11 @@ Lien court `https://101ameliorations.org/r/<slug>` : redirection 302 (`Cache-Con
 Gestion : page `/campaigns`, réservée à `can_manage_campaigns` (et aux `admin`) et indépendante de `/admin` — un gestionnaire de campagnes sans rôle de modération n'accède pas à `/admin`, un modérateur sans le droit n'accède pas à `/campaigns`. Point d'entrée : un lien « Gérer les campagnes » dans `/me`, à côté de « Accéder à l'administration », chacun affiché selon son propre droit ; pas de raccourci sur la carte. Deux onglets (`?tab=results` pour le second) :
 
 - **Liens** : bouton « Créer un lien » (formulaire replié par défaut ; l'émetteur se choisit dans la liste ou se crée avec « Nouvel émetteur… » : nom libre, aperçu de l'identifiant, confirmation avant la création, effectuée au moment de « Créer le lien » ; le type de support vaut « Non précisé » par défaut), puis la liste des liens actifs, filtrable par campagne et par émetteur ; les liens désactivés s'affichent sur demande. Chaque lien montre son adresse courte, sa description, son nombre de scans et trois actions : copier le lien, QR code, modifier (destination, activer / désactiver). Le QR code (copie de l'image, SVG, PNG haute résolution) se déplie sous son lien, un seul à la fois dans toute la page, pour qu'un téléphone ne puisse pas scanner le mauvais. Chaque panneau déplié (QR code, modification) porte son propre bouton « Fermer ».
-- **Résultats** (lecture seule) : scans → inscriptions → installations → klashs (signalements des comptes venus du canal, hors rejetés et doublons) et taux de conversion, avec le nombre de klashs par inscription, en tableaux par émetteur, par campagne et par lien, attribués au premier ou au dernier contact.
+- **Résultats** (lecture seule) : scans → inscriptions → installations → signalements (ceux des comptes venus du canal, hors rejetés et doublons) et taux de conversion, avec le nombre de signalements par inscription, en tableaux par émetteur, par campagne et par lien, attribués au premier ou au dernier contact.
 
 ### 6.7 Export
 
-Page ou lien `/export` : CSV et GeoJSON (klashs + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit.
+Page ou lien `/export` : CSV et GeoJSON (signalements + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit.
 
 ## 7. PWA
 
@@ -312,9 +312,9 @@ Page ou lien `/export` : CSV et GeoJSON (klashs + localisation administrative �
 Chaque étape se termine par un déploiement preview testé sur téléphone réel.
 
 1. **Socle** — Repo, Vite/React/TS/Tailwind, Supabase CLI, migration initiale (types, tables, triggers, RLS), génération des types, Cloudflare Worker branché. _Critère : `supabase db reset` passe, page vide déployée en HTTPS._
-2. **Carte + lecture** — Carte Leaflet, chargement par bbox, marqueurs, clustering, page détail en lecture seule. Données de test insérées par seed. _Critère : navigation fluide sur mobile avec 500 klashs seedés._
+2. **Carte + lecture** — Carte Leaflet, chargement par bbox, marqueurs, clustering, page détail en lecture seule. Données de test insérées par seed. _Critère : navigation fluide sur mobile avec 500 signalements seedés._
 3. **Auth OTP** — Login, profil, pseudo, `/me`. _Critère : parcours email → code → session persistante._
-4. **Création** — Feuille de création en 4 étapes, géoloc, pin, détection de doublons, confirmation +1, validation zod, rate limits. Sans photos. _Critère : klash créé en < 60 s depuis un téléphone._
+4. **Création** — Feuille de création en 4 étapes, géoloc, pin, détection de doublons, confirmation +1, validation zod, rate limits. Sans photos. _Critère : signalement créé en < 60 s depuis un téléphone._
 5. **Photos** — Compression, EXIF GPS, upload Storage, galerie. _Critère : 12 photos de 4 Mo uploadées en < 10 s en 4G._
 6. **Commentaires + filtres + tri + URL partageable.**
 7. **Cycle de vie** — Transitions de statut, historique, notes, rôles `moderator`/`authority`, `/admin`. _Critère : tests SQL des transitions interdites._
@@ -325,16 +325,16 @@ Chaque étape se termine par un déploiement preview testé sur téléphone rée
 
 - Signalement hors-ligne avec synchronisation différée.
 - Notifications email à l'auteur lors d'un changement de statut (simple à ajouter via webhook Supabase → Resend).
-- Abonnement à une zone (« me prévenir des nouveaux klashs sur mon trajet »).
+- Abonnement à une zone (« me prévenir des nouveaux signalements sur mon trajet »).
 - Import/export vers les outils de la collectivité (API dédiée).
 - Version basque de l'interface.
-- Tracés linéaires (un klash sur un tronçon plutôt qu'un point).
+- Tracés linéaires (un signalement sur un tronçon plutôt qu'un point).
 
 ## 11. Décisions prises (07/09/2026)
 
 1. **Catégories** (mises à jour le 17/09/2026, remplace la liste placeholder) : `category_1` « Trou / bosse ou chaussée abîmée », `category_2` « Obstacle sur la piste », `category_3` « Problème de signalisation / marquage », `category_4` « Rupture de continuité », `category_5` « Zone de conflit avec automobiliste », `category_6` « Zone de conflit avec autres usagers », `category_7` « Autre (préciser) » — avec un champ `category_other` requis pour ce dernier. Sélection par liste déroulante obligatoire, sans valeur par défaut. Paramétrage par le rôle `moderator` : v2.
 2. **Nom** : « 101améliorations ». Domaine initial `101ameliorations.workers.dev` (gratuit Cloudflare), puis domaine personnalisé `101ameliorations.org` sans impact sur le code. Expéditeur des emails : « 101améliorations ».
 3. **Tuiles** : MapTiler.
-4. **Conservation** : klashs `resolved` masqués de la carte par défaut après 90 jours, conservés en base et dans l'export.
-5. **Contact auteur** : `authority`, `moderator` et `admin` peuvent consulter l'email de l'auteur d'un klash (v1). Notifications automatiques : v2.
+4. **Conservation** : signalements `resolved` masqués de la carte par défaut après 90 jours, conservés en base et dans l'export.
+5. **Contact auteur** : `authority`, `moderator` et `admin` peuvent consulter l'email de l'auteur d'un signalement (v1). Notifications automatiques : v2.
 6. **Sauvegardes** (11/10/2026) : un dump par jour (perte maximale acceptée : 24 h), conservé selon une rotation 7 quotidiens / 4 hebdomadaires / 6 mensuels ; dump avant migration conservé 30 jours ; photos supprimées dans l'app retirées de la copie après 30 jours. Une donnée supprimée peut donc subsister jusqu'à 6 mois dans les sauvegardes (mentionné dans la politique de confidentialité).

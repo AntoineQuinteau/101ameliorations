@@ -279,7 +279,7 @@ l'attribution « © OpenStreetMap contributors » est affichée sur la carte.
 ## geo.api.gouv.fr (référentiel des communes)
 
 **Rôle** : source des communes (code INSEE, nom, EPCI, contours Admin Express de l'IGN,
-Licence Ouverte 2.0) qui servent à rattacher chaque klash à sa commune et à son EPCI.
+Licence Ouverte 2.0) qui servent à rattacher chaque signalement à sa commune et à son EPCI.
 Appelée uniquement par le générateur `npm run gen:communes`
 (`scripts/build-communes-migration.ts`), à relancer une fois par an quand l'INSEE publie
 la nouvelle liste ; le résultat est commité comme une nouvelle migration

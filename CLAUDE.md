@@ -2,7 +2,7 @@
 
 ## What this is
 
-A PWA for reporting cycling-infrastructure issues ("klashs") in the Basque Country and southern Landes (CAPB + sud Landes). Full specification: `docs/spec.md`. Read it entirely before any work. It is the source of truth; if code and spec disagree, ask before deviating.
+A PWA for reporting cycling-infrastructure issues ("signalements" in the French UI, "reports" in code) in the Basque Country and southern Landes (CAPB + sud Landes). Full specification: `docs/spec.md`. Read it entirely before any work. It is the source of truth; if code and spec disagree, ask before deviating.
 
 ## Language rules
 

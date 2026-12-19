@@ -9,7 +9,7 @@ Follow these steps to add a new category to the project going forward.
 Create a new migration file in `supabase/migrations/`. Put only the enum update in this file:
 
 ```sql
-ALTER TYPE public.klash_category ADD VALUE 'category_N';
+ALTER TYPE public.report_category ADD VALUE 'category_N';
 ```
 
 > **Note:** Postgres requires the new enum value to be committed before it can be used elsewhere in subsequent scripts (per the comment in `20260917004504_klash_category_enum_values.sql`).
@@ -32,12 +32,12 @@ npm run gen:types
 
 ### 4. Update Application Types & UI Order
 
-Manually edit `src/types/klash.ts`:
+Manually edit `src/types/report.ts`:
 
 - Add the new value to `CATEGORY_DISPLAY_ORDER`, wherever you want it to appear in the UI.
 - **Important:** Always keep `category_7` last, as it is the special _"Autre"_ option.
 - You cannot forget this step: `npm run typecheck` fails (`CategoriesAllListed`) and so does
-  `src/types/klash.test.ts` while the list and the generated enum disagree.
+  `src/types/report.test.ts` while the list and the generated enum disagree.
 
 ### 5. Add Translations
 
