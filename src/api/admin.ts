@@ -43,6 +43,8 @@ export const ADMIN_PAGE_SIZE = 25
 export interface AdminReportFilters {
   status: ReportStatus | null
   category: ReportCategory | null
+  /** INSEE code of the report's commune, or null for any commune. */
+  inseeCode: string | null
   /** Reports created on or after this ISO date, or null for no lower bound. */
   since: string | null
   /** Case-insensitive substring match against the title. */
@@ -75,6 +77,7 @@ export async function fetchAdminReports(
 
   if (filters.status) query = query.eq('status', filters.status)
   if (filters.category) query = query.eq('category', filters.category)
+  if (filters.inseeCode) query = query.eq('insee_code', filters.inseeCode)
   if (filters.since) query = query.gte('created_at', filters.since)
   if (filters.searchText.trim().length > 0) {
     query = query.ilike('title', `%${filters.searchText.trim()}%`)
@@ -94,6 +97,35 @@ export async function fetchAdminReports(
     throw error
   }
   return { reports: data.map(reportFromRow), totalCount: count ?? 0, page }
+}
+
+const reportCommuneRowSchema = z.object({
+  insee_code: z.string(),
+  commune_name: z.string(),
+  reports_count: z.number(),
+})
+
+export interface ReportCommune {
+  inseeCode: string
+  name: string
+  reportsCount: number
+}
+
+/** The communes that have at least one report, sorted by name — the options
+ * of `/admin`'s commune filter (spec §6.6). Through the `report_communes` RPC:
+ * the `communes` table lists every commune of the area (over 2,000), most
+ * with no report. */
+export async function fetchReportCommunes(): Promise<ReportCommune[]> {
+  const { data, error } = await supabase.rpc('report_communes')
+  if (error) throw error
+  return data.map((row: unknown) => {
+    const parsed = reportCommuneRowSchema.parse(row)
+    return {
+      inseeCode: parsed.insee_code,
+      name: parsed.commune_name,
+      reportsCount: parsed.reports_count,
+    }
+  })
 }
 
 /** Age after which a `new` report lands in the triage queue (spec §6.6). The
