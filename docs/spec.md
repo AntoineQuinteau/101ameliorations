@@ -29,6 +29,8 @@ Un utilisateur = un email vérifié. Pas de mot de passe (OTP par email). Les r�
 | Modifier / supprimer / masquer **n'importe quel** signalement, photo, commentaire           |            |            | ✓                  |                     | ✓       |
 | Statuts de tri : `rejected`, `duplicate`, `transmitted`, retour à `new`                     |            |            | ✓                  |                     | ✓       |
 | Statuts de traitement : `acknowledged`, `in_progress`, `resolved`                           |            |            |                    | ✓                   | ✓       |
+| Changer le statut d'une sélection (par lot, dans la limite de ses transitions, §3)          |            |            | ✓                  | ✓                   | ✓       |
+| Transmettre une sélection à une collectivité, relancer (§6.6)                               |            |            | ✓                  |                     | ✓       |
 | Voir l'email de l'auteur d'un signalement (pour le recontacter)                             |            |            | ✓                  | ✓                   | ✓       |
 | Export CSV / GeoJSON                                                                        | ✓ (public) | ✓          | ✓                  | ✓                   | ✓       |
 | Gérer les rôles                                                                             |            |            |                    |                     | ✓       |
@@ -51,6 +53,8 @@ new ──(authority)──> acknowledged ──> in_progress ──> resolved
 resolved ──(authority)──> in_progress   (réouverture)
 rejected | duplicate | transmitted ──(moderator)──> new   (erreur de tri)
 ```
+
+Une **relance** n'est pas un changement de statut : un signalement `transmitted` transmis de nouveau reste `transmitted`, et l'envoi est inscrit au journal des transmissions (§4, §6.6). Une relance n'est possible que 30 jours au moins après la dernière transmission du signalement.
 
 Un signalement `duplicate` référence l'original (`duplicate_of`) ; l'app affiche « voir le signalement original ».
 
@@ -167,7 +171,31 @@ create table status_changes (
   note        text check (char_length(note) <= 500),
   created_at  timestamptz not null default now()
 );
+
+-- One forwarding of a set of reports to an authority (spec §6.6). The
+-- recipient is free text typed by the moderator and is never public.
+create table transmission_batches (
+  id           uuid primary key default gen_random_uuid(),
+  created_by   uuid not null references profiles (id),
+  recipient    text not null check (char_length(recipient) between 2 and 200),
+  note         text check (char_length(note) <= 500),
+  channel      text not null default 'manual_csv' check (channel in ('manual_csv')),
+  created_at   timestamptz not null default now()
+);
+
+-- Forwarding log, one row per report per batch: the first forwarding and
+-- every reminder. Public (dates only); the recipient stays on the batch.
+create table report_transmissions (
+  id             uuid primary key default gen_random_uuid(),
+  report_id      uuid not null references reports (id) on delete cascade,
+  batch_id       uuid references transmission_batches (id),  -- null: backfilled history
+  is_reminder    boolean not null,
+  transmitted_at timestamptz not null default now(),
+  unique (report_id, batch_id)
+);
 ```
+
+**Journal des transmissions.** Chaque transmission d'une sélection crée un envoi (`transmission_batches` : destinataire, auteur, note, canal) et une ligne `report_transmissions` par signalement : `is_reminder = false` pour un signalement qui passe de `new` à `transmitted`, `true` pour une relance. La date de dernière transmission d'un signalement est le `max(transmitted_at)` de ses lignes. La migration qui crée ces tables reprend l'historique : une ligne sans envoi (`batch_id` null, `is_reminder = false`) par changement de statut vers `transmitted` déjà présent dans `status_changes`. Le canal `email` (§10) s'ajoutera à la contrainte de `channel` le jour où l'envoi depuis l'app sera construit.
 
 **Référence courte d'un signalement.** Chaque signalement a un numéro court, `reports.number`, attribué dans l'ordre de création par une séquence (les signalements antérieurs à la migration `20261219140000_report_number.sql` sont numérotés dans l'ordre de `created_at`). La séquence peut laisser des trous (création échouée, signalement supprimé) ; un numéro n'est jamais réattribué. Il est toujours affiché, exporté et partagé avec le préfixe « S » : la **référence** `S45783`. La lettre garantit qu'aucun tableur ne la lit comme un nombre. L'UUID reste la clé primaire et la clé de toutes les relations ; la référence ne sert qu'aux humains : URL (§6.3), export (§6.7), recherche admin (§6.6), affichage.
 
@@ -186,6 +214,8 @@ Triggers et fonctions :
 - Vue publique `reports_public` exposant `author_display_name` sans jamais joindre l'email, ainsi que `number` et `duplicate_of_number` (numéro de l'original d'un doublon, `null` s'il n'est pas lisible).
 - RPC `reports_nearby(lat, lng, radius_m)` : signalements actifs (hors `rejected`/`duplicate`/`resolved` depuis > 30 j) dans un rayon, pour la détection de doublons.
 - RPC `reports_in_bbox(min_lat, min_lng, max_lat, max_lng, filters)` pour la carte.
+- RPC `change_reports_status(report_ids, to_status, note)` (security invoker) : changement de statut par lot (§6.6), en une transaction, tout ou rien. Chaque ligne passe par `enforce_status_transition()` et produit sa ligne `status_changes`, comme un changement unitaire. Au plus 1 000 signalements par appel.
+- RPC `transmit_reports(report_ids, recipient, note)` (security definer, `moderator`/`admin` seulement) : transmission d'une sélection (§6.6), en une transaction, tout ou rien. Crée l'envoi, passe les `new` à `transmitted` (via `enforce_status_transition()`, donc historisé), inscrit une ligne `report_transmissions` par signalement (relance pour ceux déjà `transmitted`). Refuse l'appel entier si un signalement n'est ni `new` ni `transmitted`, ou s'il est `transmitted` depuis moins de 30 jours (dernière transmission). Au plus 1 000 signalements par appel. Le destinataire n'est pas recopié dans la note publique de `status_changes`.
 
 ## 5. Sécurité (RLS)
 
@@ -199,6 +229,8 @@ Résumé des policies :
 - `comments` : select public où `hidden = false` (ou rôle ≥ moderator) ; insert authentifié ; update/delete par auteur, `moderator`, `admin`.
 - `confirmations` : select public ; insert/delete par `user_id = auth.uid()`. Un auteur ne peut pas confirmer son propre signalement.
 - `status_changes` : select public ; insert uniquement via trigger.
+- `transmission_batches` : select par `moderator`, `authority`, `admin` (le destinataire n'est jamais public) ; insert uniquement via `transmit_reports()` ; ni update ni delete.
+- `report_transmissions` : select public (dates de transmission et de relance, sans destinataire) ; insert uniquement via `transmit_reports()` ; ni update ni delete.
 - Storage bucket `klash-photos` : lecture publique, upload authentifié limité à `image/jpeg|png|webp` et 2 Mo, chemin préfixé par un `report_id` dont l'utilisateur est l'auteur.
 
 Anti-abus :
@@ -255,7 +287,7 @@ Hors v1 : file d'attente hors-ligne des signalements (Background Sync) — voir 
 - La référence (`S45783`) est affichée sur le détail, avec un bouton pour la copier.
 
 - Carte réduite, commune du signalement sous la carte (si le point est dans une commune connue, cf. `commune_name` §4), photos (galerie), catégorie, importance, statut avec date, auteur (pseudo), compteur de confirmations, bouton « Je confirme » (toggle, désactivé pour l'auteur), proposition de solution si renseignée.
-- Historique des statuts en frise verticale : la création du signalement, puis une étape par changement (nouveau statut, date, acteur, note éventuelle — ex. « CAPB — intervention programmée semaine 38 ») ; sur écran large, les commentaires et leur formulaire passent dans une colonne à droite.
+- Historique des statuts en frise verticale : la création du signalement, puis une étape par changement (nouveau statut, date, acteur, note éventuelle — ex. « CAPB — intervention programmée semaine 38 »), plus une étape « Relancé » datée par relance (§6.6) — le destinataire n'est jamais affiché ; sur écran large, les commentaires et leur formulaire passent dans une colonne à droite.
 - Commentaires chronologiques, formulaire pour les connectés. Édition/suppression de ses propres commentaires.
 - Actions contextuelles selon rôle : Modifier / Supprimer (auteur si `new`, moderator, admin) ; Changer le statut (authority, moderator selon §3) avec note ; Masquer un commentaire (moderator, admin).
 - Bouton de partage (Web Share API, fallback copie de lien). Balises Open Graph pour l'aperçu.
@@ -277,7 +309,16 @@ Liste de mes signalements avec statut, mes confirmations, modification du pseudo
 Points d'entrée (rôles ≥ moderator uniquement, jamais affichés aux autres) : un lien « Accéder à l'administration » dans `/me`, et le bouton bouclier de la carte (§6.1), sur tous les appareils. Masquer un lien n'est que cosmétique : la garde de route et la RLS font foi. Mise en page : sous 768 px, la table des signalements devient une liste de cartes et les filtres passent sur deux colonnes ; à partir de 768 px, table et filtres en ligne.
 
 - Table paginée de tous les signalements avec filtres (statut, catégorie, commune, période), tri, recherche texte. Le filtre commune est une liste déroulante des seules communes qui ont au moins un signalement (nom et nombre de signalements, RPC `report_communes()`), filtrée par code INSEE (`?commune=`). Chaque ligne affiche la référence (§4). Une recherche de la forme `S45783`, `s45783` ou `45783` trouve aussi le signalement de ce numéro (en plus des titres qui contiennent le texte). Le tri porte sur la date de création, les confirmations ou les commentaires (par défaut : plus récents d'abord), s'applique côté serveur avec un départage stable pour que la pagination reste cohérente, et se reflète dans l'URL comme les filtres ; « Réinitialiser » le remet au défaut. Les en-têtes de colonnes sont des boutons (`aria-sort`) ; sous 768 px, une liste déroulante « Trier par » les remplace. Icône ampoule sur les signalements qui ont une solution proposée, avec « Solution proposée » en infobulle au survol (dans la liste de cartes, sans survol possible, le libellé est affiché à côté de l'icône).
-- Actions par lot : changer le statut, marquer doublon (sélection de l'original), supprimer.
+- **Sélection** : une case à cocher par ligne (et par carte sous 768 px), et « Tout sélectionner » qui propose, une fois la page cochée, d'étendre la sélection à **tous les résultats du filtre** (au plus 1 000), pas seulement à la page affichée. La sélection est effacée quand un filtre ou le tri change. Une barre d'actions apparaît dès qu'un signalement est sélectionné, avec le nombre sélectionné :
+  - **Changer le statut** : le menu ne propose que les statuts accessibles au rôle courant depuis le statut d'au moins un signalement sélectionné (§3), avec une note facultative commune. La confirmation donne le nombre de signalements qui changeront de statut et liste à part ceux pour lesquels la transition est interdite : ils sont retirés de la sélection avant l'envoi, jamais ignorés en silence. L'envoi est tout ou rien (`change_reports_status()`, §4).
+  - **Exporter la sélection** : le CSV de transmission décrit ci-dessous, sans changer aucun statut.
+  - **Transmettre** (`moderator`, `admin`) : voir ci-dessous.
+  - Plus tard : marquer doublon (sélection de l'original), supprimer.
+- **Transmettre à une collectivité** : une boîte de dialogue en trois temps, ouverte depuis la barre d'actions ou depuis un bouton « Transmettre » de l'onglet « Signalements » (qui préremplit la sélection) :
+  1. **Périmètre** : commune (le filtre commune de la table) et choix entre « Nouveaux seulement » (`new`) et « Nouveaux et relances » (`new` + `transmitted` dont la dernière transmission date de 30 jours ou plus). Ouverte depuis une sélection manuelle, la boîte garde cette sélection, en retire ce qui n'est ni transmissible ni relançable et l'indique. Le décompte distingue les nouveaux et les relances. Champ « Destinataire » obligatoire, en texte libre (ex. « Mairie d'Anglet — service voirie ») ; la boîte propose les destinataires déjà saisis pour la même commune. Note facultative.
+  2. **Télécharger le CSV**. C'est ce téléchargement qui fige la liste : l'étape suivante porte sur exactement ces signalements, même si d'autres sont arrivés entre-temps.
+  3. **Confirmer l'envoi** (désactivé tant que le CSV n'a pas été téléchargé) : « N signalements passeront à Transmis, M relances seront enregistrées. Confirmez-vous avoir envoyé le fichier à {destinataire} ? » → `transmit_reports()` (§4). En cas de refus (un signalement a changé de statut entre-temps, par exemple), rien n'est enregistré et la boîte propose de recalculer la liste.
+- **CSV de transmission** (et d'export de la sélection) : fait pour être lu par une collectivité, distinct de l'export public brut (§6.7). En-têtes en français, séparateur `;`, UTF-8 avec BOM (ouverture directe dans Excel), une ligne par signalement : référence, lien vers la fiche (`https://101ameliorations.org/s45783`), date de création, commune, catégorie (avec la précision pour « Autre »), importance, titre, description, solution proposée, latitude, longitude, nombre de confirmations, nombre de photos, statut, date de première transmission, date de dernière transmission. Aucune donnée personnelle. Pas de liens directs vers les photos : la fiche les montre toutes, à jour, avec l'historique et les commentaires. Nom du fichier : `101ameliorations-{commune}-{AAAA-MM-JJ}.csv`. Généré côté client.
 - File « à trier » : signalements `new` de plus de 7 jours.
 - `admin` uniquement : gestion des rôles (rechercher un profil par email via RPC security definer, changer le rôle, renseigner `organization`).
 - Onglet « Aide » (dernier onglet, tous les rôles ≥ moderator) : le même contenu que la page publique `/statuts` (§6.1), un seul texte pour les deux, plus la mention de la file « à trier ». Les transitions affichées sont tirées de celles du menu de changement de statut.
@@ -294,7 +335,7 @@ Gestion : page `/campaigns`, réservée à `can_manage_campaigns` (et aux `admin
 
 ### 6.7 Export
 
-Page ou lien `/export` : CSV et GeoJSON (signalements — la référence `S45783` en première colonne, `ref`, et celle de l'original d'un doublon, `duplicate_of_ref`, en plus des UUID — + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit.
+Page ou lien `/export` : CSV et GeoJSON (signalements — la référence `S45783` en première colonne, `ref`, et celle de l'original d'un doublon, `duplicate_of_ref`, en plus des UUID — + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit. L'export d'une sélection depuis `/admin` utilise le format de transmission (§6.6), pas celui-ci.
 
 ## 7. PWA
 
@@ -330,6 +371,8 @@ Chaque étape se termine par un déploiement preview testé sur téléphone rée
 7. **Cycle de vie** — Transitions de statut, historique, notes, rôles `moderator`/`authority`, `/admin`. _Critère : tests SQL des transitions interdites._
 8. **PWA + export + OG + Sentry.**
 9. **Durcissement** — Turnstile, revue RLS, suppression de compte, Playwright, mentions légales / politique de confidentialité.
+10. **Sélection et actions par lot** — Sélection dans la table `/admin` (y compris tous les résultats du filtre), changement de statut par lot (`change_reports_status()`), export CSV de la sélection au format de transmission. _Critère : tests SQL du changement par lot (tout ou rien, transitions interdites refusées pour chaque rôle)._
+11. **Transmission aux collectivités** — Journal des transmissions (tables, reprise de l'historique, RLS), `transmit_reports()`, boîte de dialogue en trois temps, étape « Relancé » sur la fiche. _Critère : tests SQL (relance avant 30 jours refusée, `authority` et `user` refusés, destinataire illisible pour un anonyme)._
 
 ## 10. Hors périmètre v1 (candidats v2)
 
@@ -337,6 +380,7 @@ Chaque étape se termine par un déploiement preview testé sur téléphone rée
 - Notifications email à l'auteur lors d'un changement de statut (simple à ajouter via webhook Supabase → Resend).
 - Abonnement à une zone (« me prévenir des nouveaux signalements sur mon trajet »).
 - Import/export vers les outils de la collectivité (API dédiée).
+- Envoi des transmissions par email depuis l'app (§6.6) : carnet d'adresses par commune (table réservée aux rôles ≥ moderator), envoi par une Edge Function ou le Worker via un service transactionnel (Cloudflare Email Sending, Resend…), CSV en pièce jointe, `Reply-To` de l'asso, domaine authentifié (SPF, DKIM, DMARC). Les statuts ne changent que si le service a accepté le message : envoi `pending` → appel avec clé d'idempotence → passage des statuts et de l'envoi à `sent` dans une transaction, finalisation rejouable sans renvoyer le mail. Canal `email` dans `transmission_batches`.
 - Version basque de l'interface.
 - Tracés linéaires (un signalement sur un tronçon plutôt qu'un point).
 
@@ -348,3 +392,4 @@ Chaque étape se termine par un déploiement preview testé sur téléphone rée
 4. **Conservation** : signalements `resolved` masqués de la carte par défaut après 90 jours, conservés en base et dans l'export.
 5. **Contact auteur** : `authority`, `moderator` et `admin` peuvent consulter l'email de l'auteur d'un signalement (v1). Notifications automatiques : v2.
 6. **Sauvegardes** (11/10/2026) : un dump par jour (perte maximale acceptée : 24 h), conservé selon une rotation 7 quotidiens / 4 hebdomadaires / 6 mensuels ; dump avant migration conservé 30 jours ; photos supprimées dans l'app retirées de la copie après 30 jours. Une donnée supprimée peut donc subsister jusqu'à 6 mois dans les sauvegardes (mentionné dans la politique de confidentialité).
+7. **Transmission aux collectivités** (19/12/2026) : transmission d'une sélection par export CSV envoyé à la main, journalisée ; relance possible 30 jours après la dernière transmission ; dates de transmission et de relance publiques, destinataire jamais public ; pas de liens directs vers les photos dans le CSV (la fiche suffit) ; envoi par email depuis l'app reporté en v2.
