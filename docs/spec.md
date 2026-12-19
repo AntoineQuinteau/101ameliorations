@@ -55,7 +55,7 @@ Un signalement `duplicate` référence l'original (`duplicate_of`) ; l'app affic
 
 ## 4. Modèle de données (Supabase / Postgres + PostGIS)
 
-Migrations versionnées dans `supabase/migrations/`. Dans le code et le schéma, un signalement est un `report` (l'ancien nom « klash » ne survit que dans l'identifiant du bucket Storage `klash-photos`, dans les clés de brouillon du navigateur et, le temps d'une version, dans une couche de compatibilité ; voir le README, section « Base de données »). Schéma cible :
+Migrations versionnées dans `supabase/migrations/`. Dans le code et le schéma, un signalement est un `report` (l'ancien nom « klash » ne survit que dans l'identifiant du bucket Storage `klash-photos`, et dans les clés de brouillon du navigateur ; voir le README, section « Base de données »). Schéma cible :
 
 ```sql
 create extension if not exists postgis;

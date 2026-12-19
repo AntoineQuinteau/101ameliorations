@@ -106,20 +106,13 @@ Migrations versionnées dans `supabase/migrations/`. Ne jamais éditer une migra
 appliquée : chaque changement de schéma est un nouveau fichier. Après une nouvelle
 migration : `npx supabase db reset` puis `npm run gen:types`.
 
-**Renommage « klash » → « report » (en cours).** L'application s'appelait
-autrefois « klash » pour un signalement. La migration
-`20261219090000_rename_klash_to_report.sql` renomme tout le schéma (`reports`,
-`report_photos`, `reports_public`, `report_id`, `create_report`, etc.), mais
-garde les anciens noms comme couche de compatibilité (vues, RPC relais, colonne
-`klash_id` synchronisée) pour la version de l'app encore déployée au moment de la
-migration et les onglets PWA restés ouverts. **À la version suivante**, une fois
-celle-ci en production : déplacer `supabase/deferred-migrations/drop_klash_compat.sql`
-dans `supabase/migrations/` (avec un nouvel horodatage), supprimer
-`supabase/tests/legacy_klash_names_test.sql`, puis `npx supabase db reset` et
-`npm run gen:types`. Gardent volontairement l'ancien nom : le bucket Storage
-`klash-photos` (un identifiant de bucket ne se renomme pas) et les clés de
-brouillon côté navigateur `klash-draft` / `klash-drafts` (les renommer perdrait
-les brouillons en cours).
+**Ancien nom « klash ».** L'application appelait autrefois un signalement un
+« klash ». La migration `20261219090000_rename_klash_to_report.sql` a tout renommé
+en `report`, avec une couche de compatibilité retirée par
+`20261219100000_drop_klash_compat.sql`. Gardent volontairement l'ancien nom : le
+bucket Storage `klash-photos` (un identifiant de bucket ne se renomme pas) et les
+clés de brouillon côté navigateur `klash-draft` / `klash-drafts` (les renommer
+perdrait les brouillons en cours).
 
 ## Auth (OTP par email)
 
