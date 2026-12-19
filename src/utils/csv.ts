@@ -3,6 +3,7 @@ import type { ExportReport } from '../types/report'
 // snake_case, matching the database's own naming, rather than the app's
 // camelCase: this file is read by people and tools outside this codebase.
 const COLUMNS: Array<{ key: keyof ExportReport; header: string }> = [
+  { key: 'ref', header: 'ref' },
   { key: 'id', header: 'id' },
   { key: 'lat', header: 'lat' },
   { key: 'lng', header: 'lng' },
@@ -16,6 +17,7 @@ const COLUMNS: Array<{ key: keyof ExportReport; header: string }> = [
   { key: 'title', header: 'title' },
   { key: 'description', header: 'description' },
   { key: 'duplicateOf', header: 'duplicate_of' },
+  { key: 'duplicateOfRef', header: 'duplicate_of_ref' },
   { key: 'confirmationsCount', header: 'confirmations_count' },
   { key: 'commentsCount', header: 'comments_count' },
   { key: 'createdAt', header: 'created_at' },

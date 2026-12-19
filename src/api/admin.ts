@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { reportFromRow, type Report, type ReportCategory, type ReportStatus } from '../types/report'
 import { profileFromRow, userRoleSchema, type Profile } from '../types/profile'
 import type { UserRole } from '../types/profile'
+import { parseReportRefSearch } from '../lib/reportRef'
 import { daysAgoIso } from '../utils/formatDate'
 import { adminSortOrder, type AdminSort } from '../features/admin/adminFilterParams'
 
@@ -45,7 +46,8 @@ export interface AdminReportFilters {
   category: ReportCategory | null
   /** Reports created on or after this ISO date, or null for no lower bound. */
   since: string | null
-  /** Case-insensitive substring match against the title. */
+  /** Case-insensitive substring match against the title; a report reference
+   * ("S45783", "45783") also matches the report with that number. */
   searchText: string
 }
 
@@ -76,8 +78,15 @@ export async function fetchAdminReports(
   if (filters.status) query = query.eq('status', filters.status)
   if (filters.category) query = query.eq('category', filters.category)
   if (filters.since) query = query.gte('created_at', filters.since)
-  if (filters.searchText.trim().length > 0) {
-    query = query.ilike('title', `%${filters.searchText.trim()}%`)
+  const searchText = filters.searchText.trim()
+  const searchedNumber = parseReportRefSearch(searchText)
+  if (searchedNumber !== null) {
+    // A reference ("S45783", "45783") finds that report, and still any title
+    // containing the text. Safe to interpolate into the `or` filter: the text
+    // matched parseReportRefSearch, so it is an optional letter and digits.
+    query = query.or(`number.eq.${searchedNumber},title.ilike.%${searchText}%`)
+  } else if (searchText.length > 0) {
+    query = query.ilike('title', `%${searchText}%`)
   }
 
   const from = page * ADMIN_PAGE_SIZE

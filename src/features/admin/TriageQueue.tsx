@@ -2,6 +2,7 @@ import { TRIAGE_AGE_DAYS } from '../../api/admin'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
+import { formatReportRef } from '../../lib/reportRef'
 import { formatDate } from '../../utils/formatDate'
 import { AdminReportCardLink } from './AdminReportCardLink'
 import { useTriageQueue } from './useAdminReports'
@@ -32,14 +33,16 @@ export function TriageQueue() {
           {reports.map((report) => (
             <li key={report.id}>
               <AdminReportCardLink
-                reportId={report.id}
+                reportNumber={report.number}
                 className="items-center justify-between gap-3"
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="text-sm font-medium break-words text-neutral-900">
                     {report.title}
                   </span>
-                  <span className="text-xs text-neutral-500">{formatDate(report.createdAt)}</span>
+                  <span className="text-xs text-neutral-500">
+                    {formatReportRef(report.number)} · {formatDate(report.createdAt)}
+                  </span>
                 </div>
                 <span className="shrink-0 text-xs whitespace-nowrap text-neutral-500">
                   {fr.admin.triage.ageInDays(ageInDays(report.createdAt))}

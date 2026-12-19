@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { Constants, type Database } from './database'
 import { userRoleSchema } from './profile'
 import { fr } from '../i18n/fr'
+import { formatReportRef } from '../lib/reportRef'
 
 // zod schemas for the database enums, so report objects coming back from
 // Supabase can be validated, not just cast. Importance and status are built
@@ -59,6 +60,8 @@ export type ReportStatus = z.infer<typeof reportStatusSchema>
 // trusting the generated type everywhere the data is used.
 export const reportSchema = z.object({
   id: z.string(),
+  /** Short public number, shown as "S45783" (see src/lib/reportRef.ts). */
+  number: z.number(),
   authorId: z.string(),
   lat: z.number(),
   lng: z.number(),
@@ -70,6 +73,7 @@ export const reportSchema = z.object({
   description: z.string().nullable(),
   proposedSolution: z.string().nullable(),
   duplicateOf: z.string().nullable(),
+  duplicateOfNumber: z.number().nullable(),
   confirmationsCount: z.number(),
   commentsCount: z.number(),
   createdAt: z.string(),
@@ -86,6 +90,7 @@ export type Report = z.infer<typeof reportSchema>
 // `reportFromRow` below maps and validates it into `Report`.
 const reportRowSchema = z.object({
   id: z.string(),
+  number: z.number(),
   author_id: z.string(),
   lat: z.number(),
   lng: z.number(),
@@ -97,6 +102,7 @@ const reportRowSchema = z.object({
   description: z.string().nullable(),
   proposed_solution: z.string().nullable(),
   duplicate_of: z.string().nullable(),
+  duplicate_of_number: z.number().nullable(),
   confirmations_count: z.number(),
   comments_count: z.number(),
   created_at: z.string(),
@@ -113,6 +119,7 @@ export function reportFromRow(row: unknown): Report {
   const parsed = reportRowSchema.parse(row)
   return {
     id: parsed.id,
+    number: parsed.number,
     authorId: parsed.author_id,
     lat: parsed.lat,
     lng: parsed.lng,
@@ -124,6 +131,7 @@ export function reportFromRow(row: unknown): Report {
     description: parsed.description,
     proposedSolution: parsed.proposed_solution,
     duplicateOf: parsed.duplicate_of,
+    duplicateOfNumber: parsed.duplicate_of_number,
     confirmationsCount: parsed.confirmations_count,
     commentsCount: parsed.comments_count,
     createdAt: parsed.created_at,
@@ -143,6 +151,7 @@ export function reportFromRow(row: unknown): Report {
 // `foundProfileRowSchema` uses in src/api/admin.ts for the same reason.
 const exportReportRowSchema = z.object({
   id: z.string(),
+  number: z.number(),
   lat: z.number(),
   lng: z.number(),
   insee_code: z.string().nullable(),
@@ -155,6 +164,7 @@ const exportReportRowSchema = z.object({
   title: z.string(),
   description: z.string().nullable(),
   duplicate_of: z.string().nullable(),
+  duplicate_of_number: z.number().nullable(),
   confirmations_count: z.number(),
   comments_count: z.number(),
   created_at: z.string(),
@@ -162,7 +172,10 @@ const exportReportRowSchema = z.object({
   resolved_at: z.string().nullable(),
 })
 
+// `ref`/`duplicateOfRef` carry the formatted reference ("S45783"), never the
+// bare number: in a spreadsheet the letter keeps the column text (spec §6.7).
 export const exportReportSchema = z.object({
+  ref: z.string(),
   id: z.string(),
   lat: z.number(),
   lng: z.number(),
@@ -176,6 +189,7 @@ export const exportReportSchema = z.object({
   title: z.string(),
   description: z.string().nullable(),
   duplicateOf: z.string().nullable(),
+  duplicateOfRef: z.string().nullable(),
   confirmationsCount: z.number(),
   commentsCount: z.number(),
   createdAt: z.string(),
@@ -188,6 +202,7 @@ export type ExportReport = z.infer<typeof exportReportSchema>
 export function exportReportFromRow(row: unknown): ExportReport {
   const parsed = exportReportRowSchema.parse(row)
   return {
+    ref: formatReportRef(parsed.number),
     id: parsed.id,
     lat: parsed.lat,
     lng: parsed.lng,
@@ -201,6 +216,8 @@ export function exportReportFromRow(row: unknown): ExportReport {
     title: parsed.title,
     description: parsed.description,
     duplicateOf: parsed.duplicate_of,
+    duplicateOfRef:
+      parsed.duplicate_of_number === null ? null : formatReportRef(parsed.duplicate_of_number),
     confirmationsCount: parsed.confirmations_count,
     commentsCount: parsed.comments_count,
     createdAt: parsed.created_at,

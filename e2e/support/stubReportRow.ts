@@ -4,6 +4,7 @@
 export function stubReportRow(lat: number, lng: number, overrides: Record<string, unknown> = {}) {
   return {
     id: '00000000-0000-4000-8000-000000000001',
+    number: 1,
     author_id: '00000000-0000-4000-8000-000000000002',
     lat,
     lng,
@@ -15,6 +16,7 @@ export function stubReportRow(lat: number, lng: number, overrides: Record<string
     description: null,
     proposed_solution: null,
     duplicate_of: null,
+    duplicate_of_number: null,
     confirmations_count: 0,
     comments_count: 0,
     created_at: '2026-01-01T00:00:00Z',

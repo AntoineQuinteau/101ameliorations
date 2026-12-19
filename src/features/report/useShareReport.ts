@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fr } from '../../i18n/fr'
+import { reportPath } from '../../lib/reportRef'
 import type { Report } from '../../types/report'
 
 type ShareFeedback = 'copied' | 'error' | null
@@ -22,7 +23,7 @@ export function useShareReport(report: Report | null | undefined) {
 
   async function share() {
     if (!report) return
-    const url = `${window.location.origin}/k/${report.id}`
+    const url = `${window.location.origin}${reportPath(report.number)}`
     const title = fr.detail.shareTitle(report.title)
 
     if (navigator.share) {

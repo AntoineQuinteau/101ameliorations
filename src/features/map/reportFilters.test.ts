@@ -5,6 +5,7 @@ import type { Report } from '../../types/report'
 function makeReport(overrides: Partial<Report> = {}): Report {
   return {
     id: 'k1',
+    number: 1,
     authorId: 'a1',
     lat: 43.49,
     lng: -1.47,
@@ -16,6 +17,7 @@ function makeReport(overrides: Partial<Report> = {}): Report {
     description: null,
     proposedSolution: null,
     duplicateOf: null,
+    duplicateOfNumber: null,
     confirmationsCount: 0,
     commentsCount: 0,
     createdAt: '2026-06-01T00:00:00.000Z',

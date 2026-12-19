@@ -45,6 +45,7 @@ import {
 } from '../../config/serviceArea'
 import { useServiceArea } from '../../config/useServiceArea'
 import { fr } from '../../i18n/fr'
+import { reportPath } from '../../lib/reportRef'
 import { useAuth } from '../auth/useAuth'
 import type { Report } from '../../types/report'
 import { isPointInBbox, type Bbox } from '../../utils/bbox'
@@ -64,7 +65,9 @@ function noop() {
 
 type Step = 'resume' | 'position' | 'duplicates' | 'form' | 'submit' | 'done'
 
-type PendingAction = { type: 'create'; form: NewReportForm } | { type: 'confirm'; reportId: string }
+type PendingAction =
+  | { type: 'create'; form: NewReportForm }
+  | { type: 'confirm'; reportId: string; reportNumber: number }
 
 function parseCoord(value: string | null, fallback: number): number {
   const parsed = value ? Number.parseFloat(value) : NaN
@@ -151,7 +154,7 @@ export function NewReportPage() {
   const [recenterTarget, setRecenterTarget] = useState<[number, number] | null>(null)
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [createdReport, setCreatedReport] = useState<Report | null>(null)
-  const [confirmedReportId, setConfirmedReportId] = useState<string | null>(null)
+  const [confirmedReportNumber, setConfirmedReportNumber] = useState<number | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [failedPhotoCount, setFailedPhotoCount] = useState(0)
@@ -385,7 +388,7 @@ export function NewReportPage() {
       if (action.type === 'confirm') {
         if (!user) throw new Error('Cannot confirm while signed out')
         await confirmReport(action.reportId, user.id)
-        setConfirmedReportId(action.reportId)
+        setConfirmedReportNumber(action.reportNumber)
       } else {
         if (!user) throw new Error('Cannot create a report while signed out')
         const report = await createReport({
@@ -536,7 +539,9 @@ export function NewReportPage() {
           <DuplicatesStep
             lat={position[0]}
             lng={position[1]}
-            onSameProblem={(report) => startAction({ type: 'confirm', reportId: report.id })}
+            onSameProblem={(report) =>
+              startAction({ type: 'confirm', reportId: report.id, reportNumber: report.number })
+            }
             // The pin can't be out of area here (handlePinMovedByHand sends
             // it back to 'position'), but the service area itself can
             // still narrow once useServiceArea's query resolves.
@@ -571,9 +576,9 @@ export function NewReportPage() {
         {step === 'done' && (
           <DoneStep
             createdReport={createdReport}
-            confirmedReportId={confirmedReportId}
+            confirmedReportNumber={confirmedReportNumber}
             failedPhotoCount={failedPhotoCount}
-            onViewReport={(id) => navigate(`/k/${id}`)}
+            onViewReport={(number) => navigate(reportPath(number))}
             onBackToMap={() => navigate('/')}
           />
         )}
@@ -606,18 +611,19 @@ function mapSubmitError(error: unknown): string {
 
 function DoneStep({
   createdReport,
-  confirmedReportId,
+  confirmedReportNumber,
   failedPhotoCount,
   onViewReport,
   onBackToMap,
 }: {
   createdReport: Report | null
-  confirmedReportId: string | null
+  confirmedReportNumber: number | null
   failedPhotoCount: number
-  onViewReport: (id: string) => void
+  onViewReport: (number: number) => void
   onBackToMap: () => void
 }) {
-  const isConfirmation = confirmedReportId !== null
+  const isConfirmation = confirmedReportNumber !== null
+  const viewedNumber = createdReport?.number ?? confirmedReportNumber
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
@@ -633,10 +639,10 @@ function DoneStep({
         </p>
       )}
       <div className="flex w-full flex-col gap-2">
-        {(createdReport ?? confirmedReportId) && (
+        {viewedNumber !== null && (
           <button
             type="button"
-            onClick={() => onViewReport((createdReport?.id ?? confirmedReportId) as string)}
+            onClick={() => onViewReport(viewedNumber)}
             className="inline-flex items-center justify-center rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
           >
             {fr.newReport.submit.done.viewIt}

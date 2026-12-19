@@ -38,7 +38,7 @@ export function roleTone(role: UserRole): BadgeTone {
 /** How to name the person or organization behind an action (spec §2: an
  * `authority` account displays its `organization` — e.g. "CAPB" — rather
  * than a pseudo; everyone else shows their pseudo, or the anonymous
- * fallback if they have none). Shared by the report author line on `/k/:id`
+ * fallback if they have none). Shared by the report author line on the detail
  * and the status-history entries, so both name people the same way. */
 export function displayActor(
   role: UserRole,

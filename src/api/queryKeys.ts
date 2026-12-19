@@ -6,6 +6,8 @@ export const reportKeys = {
   bboxes: () => [...reportKeys.all, 'bbox'] as const,
   bbox: (bbox: Bbox) => [...reportKeys.bboxes(), bboxKey(bbox)] as const,
   detail: (id: string) => [...reportKeys.all, 'detail', id] as const,
+  // The report a /s<number> URL names (see useReportByNumber).
+  byNumber: (number: number) => [...reportKeys.all, 'byNumber', number] as const,
   // Under `all`, so creating, editing or deleting a report refreshes it too.
   totalCount: () => [...reportKeys.all, 'totalCount'] as const,
   byAuthor: (authorId: string) => [...reportKeys.all, 'byAuthor', authorId] as const,

@@ -97,12 +97,12 @@ test.describe('admin', () => {
     }
 
     await page.getByRole('button', { name: 'Signalements', exact: true }).click()
-    const firstReport = page.locator('a[href^="/k/"]:visible').first()
+    const firstReport = page.locator('a[href^="/s"]:visible').first()
     await expect(firstReport).toBeVisible()
     expect(await hasHorizontalScroll()).toBe(false)
 
     await firstReport.click()
-    await expect(page).toHaveURL(/\/k\//)
+    await expect(page).toHaveURL(/\/s\d+$/)
   })
 
   test('the report listing sorts server-side, keeps the sort in the URL and resets it', async ({

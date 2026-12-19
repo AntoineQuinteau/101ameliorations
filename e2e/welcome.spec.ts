@@ -83,13 +83,7 @@ test.describe('first-visit welcome dialog', () => {
   test('does not show on other routes, and visiting them does not mark it seen', async ({
     page,
   }) => {
-    for (const path of [
-      '/k/00000000-0000-0000-0000-000000000000',
-      '/login',
-      '/new',
-      '/confidentialite',
-      '/mentions-legales',
-    ]) {
+    for (const path of ['/s1', '/login', '/new', '/confidentialite', '/mentions-legales']) {
       await page.goto(path)
       await expect(page.locator('body')).not.toContainText('Bienvenue sur 101améliorations')
       expect(await isSeen(page)).toBeNull()

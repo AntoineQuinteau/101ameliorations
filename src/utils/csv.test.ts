@@ -4,6 +4,7 @@ import type { ExportReport } from '../types/report'
 
 function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
   return {
+    ref: 'S45783',
     id: 'k1',
     lat: 43.49,
     lng: -1.47,
@@ -17,6 +18,7 @@ function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
     title: 'Nid-de-poule',
     description: null,
     duplicateOf: null,
+    duplicateOfRef: null,
     confirmationsCount: 0,
     commentsCount: 0,
     createdAt: '2026-09-01T10:00:00Z',
@@ -35,7 +37,7 @@ describe('toCsv', () => {
   it('writes a snake_case header even with no rows', () => {
     const csv = toCsv([])
     expect(csv.slice(1)).toBe(
-      'id,lat,lng,insee_code,commune,epci_siren,epci,category,importance,status,title,description,duplicate_of,confirmations_count,comments_count,created_at,updated_at,resolved_at',
+      'ref,id,lat,lng,insee_code,commune,epci_siren,epci,category,importance,status,title,description,duplicate_of,duplicate_of_ref,confirmations_count,comments_count,created_at,updated_at,resolved_at',
     )
   })
 
@@ -63,12 +65,12 @@ describe('toCsv', () => {
   it('renders null as an empty field', () => {
     const csv = toCsv([makeReport({ description: null })])
     const [, dataLine] = csv.split('\r\n')
-    expect(dataLine.split(',')[11]).toBe('')
+    expect(dataLine.split(',')[12]).toBe('')
   })
 
   it('writes the administrative area right after the coordinates', () => {
     const [, dataLine] = toCsv([makeReport()]).split('\r\n')
-    expect(dataLine.split(',').slice(1, 7)).toEqual([
+    expect(dataLine.split(',').slice(2, 8)).toEqual([
       '43.49',
       '-1.47',
       '64102',
@@ -80,14 +82,25 @@ describe('toCsv', () => {
 
   it('keeps a leading zero in the INSEE code (an Ardèche or Ain commune)', () => {
     const [, dataLine] = toCsv([makeReport({ inseeCode: '01001' })]).split('\r\n')
-    expect(dataLine.split(',')[3]).toBe('01001')
+    expect(dataLine.split(',')[4]).toBe('01001')
   })
 
   it('renders a report outside every commune with empty area fields', () => {
     const [, dataLine] = toCsv([
       makeReport({ inseeCode: null, communeName: null, epciSiren: null, epciName: null }),
     ]).split('\r\n')
-    expect(dataLine.split(',').slice(3, 7)).toEqual(['', '', '', ''])
+    expect(dataLine.split(',').slice(4, 8)).toEqual(['', '', '', ''])
+  })
+
+  it('writes the reference first and the original reference after duplicate_of', () => {
+    const [header, dataLine] = toCsv([
+      makeReport({ duplicateOf: 'k0', duplicateOfRef: 'S12' }),
+    ]).split('\r\n')
+    const fields = dataLine.split(',')
+    expect(fields[0]).toBe('S45783')
+    const columns = header.slice(1).split(',')
+    expect(fields[columns.indexOf('duplicate_of')]).toBe('k0')
+    expect(fields[columns.indexOf('duplicate_of_ref')]).toBe('S12')
   })
 
   it('separates rows with CRLF', () => {

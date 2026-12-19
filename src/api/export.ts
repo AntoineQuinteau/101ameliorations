@@ -12,7 +12,7 @@ const EXPORT_PAGE_SIZE = 1000
 const MAX_PAGES = 500
 
 const EXPORT_COLUMNS =
-  'id, lat, lng, insee_code, commune_name, epci_siren, epci_name, category, importance, status, title, description, duplicate_of, confirmations_count, comments_count, created_at, updated_at, resolved_at'
+  'id, number, lat, lng, insee_code, commune_name, epci_siren, epci_name, category, importance, status, title, description, duplicate_of, duplicate_of_number, confirmations_count, comments_count, created_at, updated_at, resolved_at'
 
 /** Fetches every report for the public export (spec §6.7), paginating over
  * `reports_public` rather than a dedicated RPC — the view is already

@@ -4,6 +4,7 @@ import type { ExportReport } from '../types/report'
 
 function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
   return {
+    ref: 'S45783',
     id: 'k1',
     lat: 43.49,
     lng: -1.47,
@@ -17,6 +18,7 @@ function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
     title: 'Nid-de-poule',
     description: null,
     duplicateOf: null,
+    duplicateOfRef: null,
     confirmationsCount: 0,
     commentsCount: 0,
     createdAt: '2026-09-01T10:00:00Z',
@@ -45,6 +47,7 @@ describe('toGeoJson', () => {
     const report = makeReport({ title: 'Trou profond', confirmationsCount: 3 })
     const geojson = toGeoJson([report])
     expect(geojson.features[0].properties).toEqual({
+      ref: 'S45783',
       id: report.id,
       inseeCode: report.inseeCode,
       communeName: report.communeName,
@@ -56,6 +59,7 @@ describe('toGeoJson', () => {
       title: 'Trou profond',
       description: report.description,
       duplicateOf: report.duplicateOf,
+      duplicateOfRef: report.duplicateOfRef,
       confirmationsCount: 3,
       commentsCount: report.commentsCount,
       createdAt: report.createdAt,
