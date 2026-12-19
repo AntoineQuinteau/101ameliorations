@@ -12,6 +12,7 @@ function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
     epciSiren: '200067106',
     epciName: 'CA du Pays Basque',
     category: 'category_1',
+    categoryOther: null,
     importance: 'medium',
     status: 'new',
     title: 'Nid-de-poule',
@@ -32,11 +33,40 @@ describe('toCsv', () => {
     expect(csv.charCodeAt(0)).toBe(0xfeff)
   })
 
-  it('writes a snake_case header even with no rows', () => {
+  it('writes a French header even with no rows', () => {
     const csv = toCsv([])
     expect(csv.slice(1)).toBe(
-      'id,lat,lng,insee_code,commune,epci_siren,epci,category,importance,status,title,description,duplicate_of,confirmations_count,comments_count,created_at,updated_at,resolved_at',
+      'Identifiant;Latitude;Longitude;Code INSEE;Commune;SIREN intercommunalité;Intercommunalité;Catégorie;Importance;Statut;Titre;Description;Doublon de;Confirmations;Commentaires;Créé le;Modifié le;Résolu le',
     )
+  })
+
+  it('writes category, importance and status as their French labels', () => {
+    const [, dataLine] = toCsv([
+      makeReport({ category: 'category_2', importance: 'high', status: 'in_progress' }),
+    ]).split('\r\n')
+    expect(dataLine.split(';').slice(7, 10)).toEqual([
+      'Obstacle sur la piste',
+      'Élevée',
+      'En cours de traitement',
+    ])
+  })
+
+  it('writes the reporter\'s own precision for the "Autre" category', () => {
+    const [, dataLine] = toCsv([
+      makeReport({ category: 'category_7', categoryOther: 'Racines' }),
+    ]).split('\r\n')
+    expect(dataLine.split(';')[7]).toBe('Racines')
+  })
+
+  it('writes dates as numeric French dates in Paris time', () => {
+    const [, dataLine] = toCsv([
+      makeReport({
+        createdAt: '2026-09-01T10:00:00Z',
+        updatedAt: '2026-12-31T23:30:00Z',
+        resolvedAt: null,
+      }),
+    ]).split('\r\n')
+    expect(dataLine.split(';').slice(15)).toEqual(['01/09/2026 12:00', '01/01/2027 00:30', ''])
   })
 
   it('writes a plain value unquoted', () => {
@@ -45,9 +75,14 @@ describe('toCsv', () => {
     expect(csv).not.toContain('"Nid-de-poule"')
   })
 
-  it('quotes a field containing a comma', () => {
+  it('quotes a field containing a semicolon', () => {
+    const csv = toCsv([makeReport({ title: 'Trou ; dangereux' })])
+    expect(csv).toContain('"Trou ; dangereux"')
+  })
+
+  it('leaves a field containing a comma unquoted', () => {
     const csv = toCsv([makeReport({ title: 'Trou, dangereux' })])
-    expect(csv).toContain('"Trou, dangereux"')
+    expect(csv).toContain(';Trou, dangereux;')
   })
 
   it('doubles an embedded quote and wraps the field in quotes', () => {
@@ -63,14 +98,14 @@ describe('toCsv', () => {
   it('renders null as an empty field', () => {
     const csv = toCsv([makeReport({ description: null })])
     const [, dataLine] = csv.split('\r\n')
-    expect(dataLine.split(',')[11]).toBe('')
+    expect(dataLine.split(';')[11]).toBe('')
   })
 
   it('writes the administrative area right after the coordinates', () => {
     const [, dataLine] = toCsv([makeReport()]).split('\r\n')
-    expect(dataLine.split(',').slice(1, 7)).toEqual([
-      '43.49',
-      '-1.47',
+    expect(dataLine.split(';').slice(1, 7)).toEqual([
+      '43,49',
+      '-1,47',
       '64102',
       'Bayonne',
       '200067106',
@@ -80,14 +115,14 @@ describe('toCsv', () => {
 
   it('keeps a leading zero in the INSEE code (an Ardèche or Ain commune)', () => {
     const [, dataLine] = toCsv([makeReport({ inseeCode: '01001' })]).split('\r\n')
-    expect(dataLine.split(',')[3]).toBe('01001')
+    expect(dataLine.split(';')[3]).toBe('01001')
   })
 
   it('renders a report outside every commune with empty area fields', () => {
     const [, dataLine] = toCsv([
       makeReport({ inseeCode: null, communeName: null, epciSiren: null, epciName: null }),
     ]).split('\r\n')
-    expect(dataLine.split(',').slice(3, 7)).toEqual(['', '', '', ''])
+    expect(dataLine.split(';').slice(3, 7)).toEqual(['', '', '', ''])
   })
 
   it('separates rows with CRLF', () => {

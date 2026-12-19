@@ -659,6 +659,27 @@ export const fr = {
     downloadGeoJson: 'Télécharger en GeoJSON',
     preparing: (loaded: number) => `Préparation de l'export… (${loaded} signalements)`,
     error: "Impossible de générer l'export.",
+    // CSV header row, one entry per column of src/utils/csv.ts.
+    csvColumns: {
+      id: 'Identifiant',
+      lat: 'Latitude',
+      lng: 'Longitude',
+      inseeCode: 'Code INSEE',
+      communeName: 'Commune',
+      epciSiren: 'SIREN intercommunalité',
+      epciName: 'Intercommunalité',
+      category: 'Catégorie',
+      importance: 'Importance',
+      status: 'Statut',
+      title: 'Titre',
+      description: 'Description',
+      duplicateOf: 'Doublon de',
+      confirmationsCount: 'Confirmations',
+      commentsCount: 'Commentaires',
+      createdAt: 'Créé le',
+      updatedAt: 'Modifié le',
+      resolvedAt: 'Résolu le',
+    },
   },
   legal: {
     notice: {
