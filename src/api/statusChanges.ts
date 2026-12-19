@@ -10,7 +10,7 @@ const STATUS_CHANGE_SELECT =
   '*, profiles!status_changes_changed_by_fkey(display_name, organization, role)'
 
 /** Status history for a report, oldest first, for the "Historique des
- * statuts" section on `/k/:id` (spec §6.3). RLS (`status_changes_select_all`)
+ * statuts" section of the report detail (spec §6.3). RLS (`status_changes_select_all`)
  * is public, so this is safe to call for any visitor. */
 export async function fetchStatusHistory(reportId: string): Promise<StatusChange[]> {
   const { data, error } = await supabase

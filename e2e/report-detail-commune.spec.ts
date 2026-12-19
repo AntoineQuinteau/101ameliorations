@@ -15,7 +15,7 @@ async function openDetail(page: Page, overrides: Record<string, unknown>) {
   // first so the more specific route below wins.
   await page.route('**/rest/v1/**', (route) => route.fulfill({ json: [] }))
   await page.route('**/rest/v1/reports_public*', (route) => route.fulfill({ json: row }))
-  await page.goto(`/k/${row.id}`)
+  await page.goto(`/s${row.number}`)
   await dismissInstallBanner(page)
   await expect(page.getByRole('heading', { name: 'Signalement de test' })).toBeVisible()
 }

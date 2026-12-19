@@ -11,6 +11,7 @@ import type { Report } from '../../types/report'
 
 const baseReport: Report = {
   id: 'report-1',
+  number: 1,
   authorId: 'author-1',
   lat: 43.49,
   lng: -1.47,
@@ -22,6 +23,7 @@ const baseReport: Report = {
   description: null,
   proposedSolution: null,
   duplicateOf: null,
+  duplicateOfNumber: null,
   confirmationsCount: 0,
   commentsCount: 0,
   createdAt: '2026-01-01T00:00:00.000Z',

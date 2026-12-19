@@ -4,6 +4,7 @@ import type { ExportReport } from '../types/report'
 
 function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
   return {
+    ref: 'S45783',
     id: 'k1',
     lat: 43.49,
     lng: -1.47,
@@ -18,6 +19,7 @@ function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
     title: 'Nid-de-poule',
     description: null,
     duplicateOf: null,
+    duplicateOfRef: null,
     confirmationsCount: 0,
     commentsCount: 0,
     createdAt: '2026-09-01T10:00:00Z',
@@ -36,7 +38,7 @@ describe('toCsv', () => {
   it('writes a French header even with no rows', () => {
     const csv = toCsv([])
     expect(csv.slice(1)).toBe(
-      'Identifiant;Latitude;Longitude;Code INSEE;Commune;SIREN intercommunalité;Intercommunalité;Catégorie;Importance;Statut;Titre;Description;Doublon de;Confirmations;Commentaires;Créé le;Modifié le;Résolu le',
+      'Référence;Identifiant;Latitude;Longitude;Code INSEE;Commune;SIREN intercommunalité;Intercommunalité;Catégorie;Importance;Statut;Titre;Description;Doublon de;Doublon de (référence);Confirmations;Commentaires;Créé le;Modifié le;Résolu le',
     )
   })
 
@@ -44,7 +46,7 @@ describe('toCsv', () => {
     const [, dataLine] = toCsv([
       makeReport({ category: 'category_2', importance: 'high', status: 'in_progress' }),
     ]).split('\r\n')
-    expect(dataLine.split(';').slice(7, 10)).toEqual([
+    expect(dataLine.split(';').slice(8, 11)).toEqual([
       'Obstacle sur la piste',
       'Élevée',
       'En cours de traitement',
@@ -55,7 +57,7 @@ describe('toCsv', () => {
     const [, dataLine] = toCsv([
       makeReport({ category: 'category_7', categoryOther: 'Racines' }),
     ]).split('\r\n')
-    expect(dataLine.split(';')[7]).toBe('Racines')
+    expect(dataLine.split(';')[8]).toBe('Racines')
   })
 
   it('writes dates as numeric French dates in Paris time', () => {
@@ -66,7 +68,7 @@ describe('toCsv', () => {
         resolvedAt: null,
       }),
     ]).split('\r\n')
-    expect(dataLine.split(';').slice(15)).toEqual(['01/09/2026 12:00', '01/01/2027 00:30', ''])
+    expect(dataLine.split(';').slice(17)).toEqual(['01/09/2026 12:00', '01/01/2027 00:30', ''])
   })
 
   it('writes a plain value unquoted', () => {
@@ -98,12 +100,12 @@ describe('toCsv', () => {
   it('renders null as an empty field', () => {
     const csv = toCsv([makeReport({ description: null })])
     const [, dataLine] = csv.split('\r\n')
-    expect(dataLine.split(';')[11]).toBe('')
+    expect(dataLine.split(';')[12]).toBe('')
   })
 
   it('writes the administrative area right after the coordinates', () => {
     const [, dataLine] = toCsv([makeReport()]).split('\r\n')
-    expect(dataLine.split(';').slice(1, 7)).toEqual([
+    expect(dataLine.split(';').slice(2, 8)).toEqual([
       '43,49',
       '-1,47',
       '64102',
@@ -115,14 +117,25 @@ describe('toCsv', () => {
 
   it('keeps a leading zero in the INSEE code (an Ardèche or Ain commune)', () => {
     const [, dataLine] = toCsv([makeReport({ inseeCode: '01001' })]).split('\r\n')
-    expect(dataLine.split(';')[3]).toBe('01001')
+    expect(dataLine.split(';')[4]).toBe('01001')
   })
 
   it('renders a report outside every commune with empty area fields', () => {
     const [, dataLine] = toCsv([
       makeReport({ inseeCode: null, communeName: null, epciSiren: null, epciName: null }),
     ]).split('\r\n')
-    expect(dataLine.split(';').slice(3, 7)).toEqual(['', '', '', ''])
+    expect(dataLine.split(';').slice(4, 8)).toEqual(['', '', '', ''])
+  })
+
+  it('writes the reference first and the original reference after "Doublon de"', () => {
+    const [header, dataLine] = toCsv([
+      makeReport({ duplicateOf: 'k0', duplicateOfRef: 'S12' }),
+    ]).split('\r\n')
+    const fields = dataLine.split(';')
+    expect(fields[0]).toBe('S45783')
+    const columns = header.slice(1).split(';')
+    expect(fields[columns.indexOf('Doublon de')]).toBe('k0')
+    expect(fields[columns.indexOf('Doublon de (référence)')]).toBe('S12')
   })
 
   it('separates rows with CRLF', () => {

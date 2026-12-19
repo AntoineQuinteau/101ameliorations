@@ -14,6 +14,7 @@ function optionalDate(isoDate: string | null): string | null {
 // a spreadsheet. Machine consumers have the GeoJSON export, which keeps the
 // raw values.
 const COLUMNS: Array<{ key: CsvColumnKey; value: (row: ExportReport) => CsvValue }> = [
+  { key: 'ref', value: (row) => row.ref },
   { key: 'id', value: (row) => row.id },
   { key: 'lat', value: (row) => frenchDecimal(row.lat) },
   { key: 'lng', value: (row) => frenchDecimal(row.lng) },
@@ -27,6 +28,7 @@ const COLUMNS: Array<{ key: CsvColumnKey; value: (row: ExportReport) => CsvValue
   { key: 'title', value: (row) => row.title },
   { key: 'description', value: (row) => row.description },
   { key: 'duplicateOf', value: (row) => row.duplicateOf },
+  { key: 'duplicateOfRef', value: (row) => row.duplicateOfRef },
   { key: 'confirmationsCount', value: (row) => row.confirmationsCount },
   { key: 'commentsCount', value: (row) => row.commentsCount },
   { key: 'createdAt', value: (row) => formatNumericDateTime(row.createdAt) },

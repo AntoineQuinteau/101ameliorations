@@ -45,6 +45,18 @@ export async function fetchReportById(id: string): Promise<Report | null> {
   return data ? reportFromRow(data) : null
 }
 
+/** A single report by its short public number (the `/s45783` detail URL), or `null`
+ * if no visible report has it. */
+export async function fetchReportByNumber(number: number): Promise<Report | null> {
+  const { data, error } = await supabase
+    .from('reports_public')
+    .select('*')
+    .eq('number', number)
+    .maybeSingle()
+  if (error) throw error
+  return data ? reportFromRow(data) : null
+}
+
 /** Active reports within `radiusM` metres of a point, for duplicate detection
  * (spec §6.2 step 2). Excludes rejected/duplicate and resolved-over-30-days,
  * per the `reports_nearby` RPC. */
@@ -154,7 +166,7 @@ export async function updateReport(id: string, input: UpdateReportInput): Promis
 
 /** Deletes a report. Allowed for its own author while `new`, or for staff
  * (`reports_delete_author_or_staff`); this app only ever calls it from
- * `/k/:id`'s role-gated action bar. Deleting the row cascades report_photos,
+ * the detail page's role-gated action bar. Deleting the row cascades report_photos,
  * confirmations, comments and status_changes in the database.
  *
  * The Storage objects have to be removed first, from here: they are not

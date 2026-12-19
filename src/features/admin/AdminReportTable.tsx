@@ -16,6 +16,7 @@ import { Badge } from '../../components/Badge'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
+import { formatReportRef, reportPath } from '../../lib/reportRef'
 import { statusTone } from '../../lib/reportPresentation'
 import type { ReportCategory, ReportStatus } from '../../types/report'
 import { reportCategoryLabel, reportCategorySchema, reportStatusSchema } from '../../types/report'
@@ -328,6 +329,7 @@ export function AdminReportTable() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs text-neutral-500">
+                  <th className="py-2 pr-3 font-medium">{fr.admin.table.columnRef}</th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnTitle}</th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnStatus}</th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnCategory}</th>
@@ -354,10 +356,13 @@ export function AdminReportTable() {
               <tbody>
                 {data.reports.map((report) => (
                   <tr key={report.id} className="border-b border-neutral-100">
+                    <td className="py-2 pr-3 whitespace-nowrap text-neutral-500">
+                      {formatReportRef(report.number)}
+                    </td>
                     <td className="py-2 pr-3">
                       <div className="flex items-center gap-2">
                         <Link
-                          to={`/k/${report.id}`}
+                          to={reportPath(report.number)}
                           className="inline-block font-medium text-teal-700 hover:underline pointer-coarse:py-3"
                         >
                           {report.title}

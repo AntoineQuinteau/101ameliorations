@@ -73,7 +73,7 @@ test.describe('admin', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
     // Every report listed is in that commune: its detail page says so.
-    await page.locator('a[href^="/k/"]:visible').first().click()
+    await page.locator('a[href^="/s"]:visible').first().click()
     await expect(page.getByText(`Commune : ${label}`)).toBeVisible()
   })
 
@@ -130,12 +130,12 @@ test.describe('admin', () => {
     }
 
     await page.getByRole('button', { name: 'Signalements', exact: true }).click()
-    const firstReport = page.locator('a[href^="/k/"]:visible').first()
+    const firstReport = page.locator('a[href^="/s"]:visible').first()
     await expect(firstReport).toBeVisible()
     expect(await hasHorizontalScroll()).toBe(false)
 
     await firstReport.click()
-    await expect(page).toHaveURL(/\/k\//)
+    await expect(page).toHaveURL(/\/s\d+$/)
   })
 
   test('the report listing sorts server-side, keeps the sort in the URL and resets it', async ({
@@ -157,7 +157,8 @@ test.describe('admin', () => {
         const word = kind === 'confirmations' ? /(\d+) confirmation/ : /(\d+) commentaire/
         return texts.map((text) => Number(word.exec(text)?.[1] ?? 0))
       }
-      const column = kind === 'confirmations' ? 5 : 6
+      // 1-based, after the reference and title columns.
+      const column = kind === 'confirmations' ? 6 : 7
       const cells = await page.locator(`tbody tr td:nth-child(${column})`).allInnerTexts()
       return cells.map(Number)
     }

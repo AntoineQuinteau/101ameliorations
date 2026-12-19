@@ -6,6 +6,31 @@
 
 ---
 
+## 2026-12-19 — Référence courte des signalements (`S45783`, URL `/s45783`)
+
+Hors plan de construction. Migration `20261219140000_report_number.sql` : colonne
+`reports.number` (identité `generated always`, unique), remplie pour l'existant dans
+l'ordre de `created_at` sans toucher `updated_at` (triggers désactivés le temps du
+`update`), protégée contre `set number = default` par `guard_report_system_columns`, et
+exposée avec `duplicate_of_number` par `reports_public` (colonnes ajoutées en fin de vue :
+`create or replace` suffit, les RPC qui renvoient ce type de ligne n'ont pas été recréées).
+
+- Détail : route `/:reportRef` (tout segment unique non réclamé ; `MapRoute` renvoie la
+  404 si ce n'est pas `s` + chiffres, et redirige `/S…`/zéros de tête vers la forme
+  canonique). `ReportDetail` résout le numéro puis passe la main au contenu indexé par
+  UUID : toutes les autres requêtes (photos, commentaires, confirmations, historique)
+  restent sur l'UUID. `/k/:id` → `LegacyReportRedirect`.
+- Export : colonnes `ref` (en tête) et `duplicate_of_ref`, toujours avec le « S ».
+- Admin : colonne « Réf. », recherche `S45783`/`45783` (en plus du titre).
+- Worker : `reportPath.ts` (301), aperçu Open Graph par numéro (photo lue en parallèle via
+  un filtre `reports!inner()` sur le numéro). Vérifié en local avec `wrangler dev`.
+
+Non vérifié localement : les specs e2e avec connexion (`admin`, `lifecycle`…) — la
+vérification Turnstile de Supabase local exige `challenges.cloudflare.com`, injoignable
+depuis la session. Seuls leurs sélecteurs de liens ont changé (`a[href^="/s"]`).
+
+---
+
 ## 2026-10-14 — Détail d'un signalement en modale sur ordinateur (post-v1, PR #77)
 
 Hors plan de construction : sur ordinateur, un clic sur un marqueur ouvre le

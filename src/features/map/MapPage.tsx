@@ -39,6 +39,7 @@ import {
 } from '../../config/serviceArea'
 import { useServiceArea } from '../../config/useServiceArea'
 import { fr } from '../../i18n/fr'
+import { reportPath } from '../../lib/reportRef'
 import type { Report } from '../../types/report'
 import { isPointInBbox, type Bbox } from '../../utils/bbox'
 import { requestCurrentPosition, type GeolocationResult } from '../../utils/geolocation'
@@ -147,7 +148,7 @@ export function MapPage({ isReportOverlayOpen }: { isReportOverlayOpen: boolean 
   // Applies live and writes the URL on every change, so a shared link
   // reopens the same view (spec §6.1). `replace: true` avoids stacking a
   // browser history entry per chip toggle — only the map's own navigations
-  // (to /new, /k/:id) should be back-button stops.
+  // (to /new, /s<number>) should be back-button stops.
   function updateFilters(nextFilters: ReportFilters) {
     setFilters(nextFilters)
     setSearchParams(filtersToSearchParams(nextFilters), { replace: true })
@@ -217,7 +218,7 @@ export function MapPage({ isReportOverlayOpen }: { isReportOverlayOpen: boolean 
     // where there's no hover to preview with first.
     if (hasHover) {
       setSelectedReport(null)
-      navigate(`/k/${report.id}`, { state: REPORT_OVERLAY_STATE })
+      navigate(reportPath(report.number), { state: REPORT_OVERLAY_STATE })
     } else {
       setSelectedReport(report)
     }

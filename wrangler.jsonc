@@ -5,8 +5,9 @@
   "compatibility_date": "2026-09-08",
   // Workers Logs: persists invocation logs, console output and uncaught
   // exceptions so production errors and latency can be investigated in the
-  // dashboard. Only /k/*, /r/* and the iOS manifest invoke the Worker (see
-  // run_worker_first below), so volume stays far below the free daily quota.
+  // dashboard. Only report detail URLs, /r/* and the iOS manifest invoke the
+  // Worker (see run_worker_first below), so volume stays far below the free
+  // daily quota.
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
@@ -15,9 +16,36 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Only /k/:id (Open Graph tags), /r/:slug (campaign redirect) and the iOS
-    // manifest need the Worker, see workers/app/src/index.ts; every other route keeps going
-    // straight to the asset pipeline exactly as before.
-    "run_worker_first": ["/k/*", "/r/*", "/ios-manifest.webmanifest"],
+    // Only report detail URLs (/s<number>: Open Graph tags; /S<number> and the
+    // legacy /k/:id: redirects to it), /r/:slug (campaign redirect) and the iOS
+    // manifest need the Worker, see workers/app/src/index.ts; every other route
+    // keeps going straight to the asset pipeline exactly as before. The report
+    // patterns spell out the first digit so assets such as /sw.js never reach
+    // the Worker.
+    "run_worker_first": [
+      "/s0*",
+      "/s1*",
+      "/s2*",
+      "/s3*",
+      "/s4*",
+      "/s5*",
+      "/s6*",
+      "/s7*",
+      "/s8*",
+      "/s9*",
+      "/S0*",
+      "/S1*",
+      "/S2*",
+      "/S3*",
+      "/S4*",
+      "/S5*",
+      "/S6*",
+      "/S7*",
+      "/S8*",
+      "/S9*",
+      "/k/*",
+      "/r/*",
+      "/ios-manifest.webmanifest",
+    ],
   },
 }

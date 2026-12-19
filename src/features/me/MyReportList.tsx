@@ -6,6 +6,7 @@ import { Badge } from '../../components/Badge'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
+import { reportPath } from '../../lib/reportRef'
 import { statusTone } from '../../lib/reportPresentation'
 import { formatDate } from '../../utils/formatDate'
 
@@ -39,7 +40,7 @@ export function MyReportList({ userId }: { userId: string }) {
       {reports.map((report) => (
         <li key={report.id}>
           <Link
-            to={`/k/${report.id}`}
+            to={reportPath(report.number)}
             className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-lg ring-1 ring-black/5 hover:bg-neutral-50"
           >
             <div className="flex min-w-0 flex-col gap-1">

@@ -34,7 +34,7 @@ function historySteps(page: Page) {
 
 /**
  * Opens `/admin`'s report listing (table or cards), filters to `status = new`, jumps to the
- * LAST page, and returns the `/k/:id` URL of the Nth-from-the-end matching
+ * LAST page, and returns the `/s<number>` URL of the Nth-from-the-end matching
  * report via its title link.
  *
  * Uses the admin table rather than the "à trier" triage queue
@@ -58,7 +58,7 @@ async function findNewReportUrl(page: Page, indexFromEnd: number): Promise<strin
 
   // One link per report in either layout: a table row from 768px, a card
   // below (both are in the DOM, CSS shows one — hence `:visible`).
-  const rows = page.locator('a[href^="/k/"]:visible')
+  const rows = page.locator('a[href^="/s"]:visible')
   await expect(rows.first()).toBeVisible()
 
   // Checking isEnabled() before each click races the click's own

@@ -170,7 +170,14 @@ export const fr = {
     resolvedOn: (date: string) => `Résolu le ${date}`,
     updatedOn: (date: string) => `Mis à jour le ${date}`,
     confirmations: 'Confirmations',
-    duplicateOfNotice: "Ce signalement est marqué comme doublon d'un autre signalement.",
+    duplicateOfNotice: (ref: string) =>
+      `Ce signalement est marqué comme doublon du signalement ${ref}.`,
+    ref: {
+      label: 'Référence',
+      copy: (ref: string) => `Copier la référence ${ref}`,
+      copied: 'Référence copiée.',
+      copyError: 'Impossible de copier la référence.',
+    },
     confirm: 'Je confirme',
     confirmed: 'Confirmé',
     confirmError: "Impossible d'enregistrer votre confirmation.",
@@ -434,7 +441,7 @@ export const fr = {
     table: {
       loadError: 'Impossible de charger les signalements.',
       empty: 'Aucun signalement ne correspond à ces critères.',
-      searchPlaceholder: 'Rechercher par titre…',
+      searchPlaceholder: 'Rechercher par titre ou référence (S123)…',
       searchLabel: 'Recherche',
       statusLabel: 'Statut',
       categoryLabel: 'Catégorie',
@@ -449,6 +456,7 @@ export const fr = {
       periodLast30Days: '30 derniers jours',
       periodLast90Days: '90 derniers jours',
       resetFilters: 'Réinitialiser',
+      columnRef: 'Réf.',
       columnTitle: 'Titre',
       columnStatus: 'Statut',
       columnCategory: 'Catégorie',
@@ -738,6 +746,7 @@ export const fr = {
     error: "Impossible de générer l'export.",
     // CSV header row, one entry per column of src/utils/csv.ts.
     csvColumns: {
+      ref: 'Référence',
       id: 'Identifiant',
       lat: 'Latitude',
       lng: 'Longitude',
@@ -751,6 +760,7 @@ export const fr = {
       title: 'Titre',
       description: 'Description',
       duplicateOf: 'Doublon de',
+      duplicateOfRef: 'Doublon de (référence)',
       confirmationsCount: 'Confirmations',
       commentsCount: 'Commentaires',
       createdAt: 'Créé le',

@@ -8,7 +8,7 @@ import type { Report, ReportStatus } from '../../types/report'
 import { formatDate } from '../../utils/formatDate'
 import { useStatusHistory } from './useStatusHistory'
 
-/** "Historique des statuts" section for `/k/:id` (spec §6.3), as a vertical
+/** "Historique des statuts" section of the report detail (spec §6.3), as a vertical
  * timeline rather than cards, so it cannot be mistaken for the comments
  * below/beside it: one step per status the report entered — its creation
  * first, then every change — each with who did it, when, and their note if

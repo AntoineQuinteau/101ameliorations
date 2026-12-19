@@ -4,12 +4,12 @@ import { dismissInstallBanner } from './support/dismissInstallBanner'
 import { stubReportRow } from './support/stubReportRow'
 
 // Spec §6.3: on desktop, a marker click opens the report detail in a modal over the
-// still-mounted map, at the same `/k/:id` URL as the full page. Everything is stubbed,
+// still-mounted map, at the same `/s<number>` URL as the full page. Everything is stubbed,
 // so the spec needs no seed data.
 
 const [lat, lng] = INITIAL_MAP_CENTER
 const row = stubReportRow(lat, lng)
-const reportUrl = new RegExp(`/k/${row.id}$`)
+const reportUrl = new RegExp(`/s${row.number}$`)
 
 async function stubBackend(page: Page) {
   // Photos, comments, status history, confirmations… all empty; registered first so
@@ -58,7 +58,7 @@ test.describe('report detail modal', () => {
   test.describe('desktop', () => {
     test.skip(({ isMobile }) => isMobile, 'fine pointer only')
 
-    test('a marker click opens the detail over the map at /k/:id', async ({ page }) => {
+    test('a marker click opens the detail over the map at /s<number>', async ({ page }) => {
       await openModalFromMap(page)
       await expect(page).toHaveURL(reportUrl)
       await expect(modal(page)).toContainText(row.title)
@@ -101,7 +101,7 @@ test.describe('report detail modal', () => {
     })
 
     test('a direct load is the full page, not a modal', async ({ page }) => {
-      await page.goto(`/k/${row.id}`)
+      await page.goto(`/s${row.number}`)
       await expect(page.getByRole('link', { name: 'Retour' })).toBeVisible()
       await expect(modal(page)).toHaveCount(0)
       // Only the detail's mini map, not the main map.

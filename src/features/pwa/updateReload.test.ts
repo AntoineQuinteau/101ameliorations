@@ -10,7 +10,7 @@ describe('isUpdateReloadPoint', () => {
       isUpdateReloadPoint({ pathname: '/new', state: null }, { pathname: '/', state: null }),
     ).toBe(true)
     expect(
-      isUpdateReloadPoint({ pathname: '/', state: null }, { pathname: '/k/42', state: null }),
+      isUpdateReloadPoint({ pathname: '/', state: null }, { pathname: '/s42', state: null }),
     ).toBe(true)
   })
 
@@ -24,19 +24,19 @@ describe('isUpdateReloadPoint', () => {
     expect(
       isUpdateReloadPoint(
         { pathname: '/', state: null },
-        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
+        { pathname: '/s42', state: REPORT_OVERLAY_STATE },
       ),
     ).toBe(false)
     expect(
       isUpdateReloadPoint(
-        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
+        { pathname: '/s42', state: REPORT_OVERLAY_STATE },
         { pathname: '/', state: null },
       ),
     ).toBe(false)
     expect(
       isUpdateReloadPoint(
-        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
-        { pathname: '/k/7', state: REPORT_OVERLAY_STATE },
+        { pathname: '/s42', state: REPORT_OVERLAY_STATE },
+        { pathname: '/s7', state: REPORT_OVERLAY_STATE },
       ),
     ).toBe(false)
   })

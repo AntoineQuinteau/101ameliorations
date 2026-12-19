@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { fetchReportById } from '../../api/reports'
+import { fetchReportById, fetchReportByNumber } from '../../api/reports'
 import { reportKeys } from '../../api/queryKeys'
 import { Badge } from '../../components/Badge'
 import { ErrorMessage } from '../../components/ErrorMessage'
@@ -9,6 +9,7 @@ import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
 import { canDeleteReport, canEditReport } from '../../lib/reportPermissions'
 import { displayActor, statusTone, importanceTone } from '../../lib/reportPresentation'
+import { formatReportRef, reportPath } from '../../lib/reportRef'
 import { allowedNextStatuses } from '../../lib/reportTransitions'
 import { reportCategoryLabel, type ReportStatus } from '../../types/report'
 import type { NewReportForm } from '../newReport/newReportSchemas'
@@ -21,6 +22,7 @@ import { EditReportForm } from './EditReportForm'
 import { findReportInMapCache } from './findReportInMapCache'
 import { ReportMiniMap } from './ReportMiniMap'
 import { ReportPhotoGallery } from './ReportPhotoGallery'
+import { ReportRefCopy } from './ReportRefCopy'
 import { REPORT_OVERLAY_STATE } from './reportOverlay'
 import { StatusHistory } from './StatusHistory'
 import { useChangeReportStatus } from './useChangeReportStatus'
@@ -43,26 +45,87 @@ function mapUpdateReportError(error: unknown): string {
     : fr.detail.edit.submitError
 }
 
-/** Report detail content (spec §6.3), shared by the full page (`ReportDetailPage`) and the
- * modal over the map (`ReportDetailModal`): read-only content, the confirm (+1) button,
- * comments, the status history and the role-gated actions (change status, edit, delete).
- * From `lg` up it widens to two columns — report content and status timeline on the left,
- * comments on the right — in CSS only; DOM order is the mobile order. Edit mode, loading
- * and not-found stay a single narrow column. */
-export function ReportDetail({
-  reportId,
-  header,
-  onDeleted,
-  inOverlay = false,
-}: {
-  reportId: string
+interface ReportDetailProps {
   /** Rendered at the top of the content (the page's back link row). Omitted in the modal. */
   header?: ReactNode
   /** Called once the report has actually been deleted. */
   onDeleted: () => void
   /** True inside the map modal: in-content report links must stay in the modal. */
   inOverlay?: boolean
+}
+
+function ReportNotFound() {
+  return (
+    <div className="mt-6 text-center">
+      <h1 className="text-lg font-semibold text-neutral-900">{fr.detail.notFoundTitle}</h1>
+      <p className="mt-1 text-sm text-neutral-500">{fr.detail.notFoundBody}</p>
+    </div>
+  )
+}
+
+/** Spinner, load error or "not found" for a report read that has no report to show. */
+export function ReportLoadState({
+  isLoading,
+  isError,
+  onRetry,
+}: {
+  isLoading: boolean
+  isError: boolean
+  onRetry: () => void
 }) {
+  if (isLoading) return <Spinner />
+  if (isError) return <ErrorMessage message={fr.detail.loadError} onRetry={onRetry} />
+  return <ReportNotFound />
+}
+
+/** Report detail (spec §6.3) for the `/s<number>` URL, shared by the full page
+ * (`ReportDetailPage`) and the modal over the map (`ReportDetailModal`). Resolves the
+ * short number to the report, then hands over to the uuid-keyed content, which every
+ * other report query (photos, comments, confirmations, history) is keyed by. Opened
+ * from the map, the report is already in the map's cache and shows at once. */
+export function ReportDetail({
+  reportNumber,
+  ...props
+}: ReportDetailProps & { reportNumber: number }) {
+  const queryClient = useQueryClient()
+  const {
+    data: report,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: reportKeys.byNumber(reportNumber),
+    queryFn: async () => {
+      const found = await fetchReportByNumber(reportNumber)
+      // Seeds the content's own uuid-keyed read, so it doesn't repeat this one.
+      if (found) queryClient.setQueryData(reportKeys.detail(found.id), found)
+      return found
+    },
+    initialData: () => findReportInMapCache(queryClient, { number: reportNumber })?.report,
+    initialDataUpdatedAt: () =>
+      findReportInMapCache(queryClient, { number: reportNumber })?.updatedAt,
+  })
+
+  if (report) return <ReportDetailContent reportId={report.id} {...props} />
+  return (
+    <div className="mx-auto max-w-xl px-4 py-4">
+      {props.header}
+      <ReportLoadState isLoading={isLoading} isError={isError} onRetry={() => void refetch()} />
+    </div>
+  )
+}
+
+/** Report detail content: read-only content, the confirm (+1) button, comments, the
+ * status history and the role-gated actions (change status, edit, delete). From `lg` up
+ * it widens to two columns — report content and status timeline on the left, comments
+ * on the right — in CSS only; DOM order is the mobile order. Edit mode, loading and
+ * not-found stay a single narrow column. */
+function ReportDetailContent({
+  reportId,
+  header,
+  onDeleted,
+  inOverlay = false,
+}: ReportDetailProps & { reportId: string }) {
   const { user } = useAuth()
   const { role } = useRole()
   const queryClient = useQueryClient()
@@ -80,13 +143,13 @@ export function ReportDetail({
     queryFn: () => fetchReportById(reportId),
     // Opened from the map, the report is already in its cache: start from that
     // copy, dated as it is, so it refetches here only once stale.
-    initialData: () => findReportInMapCache(queryClient, reportId)?.report,
-    initialDataUpdatedAt: () => findReportInMapCache(queryClient, reportId)?.updatedAt,
+    initialData: () => findReportInMapCache(queryClient, { id: reportId })?.report,
+    initialDataUpdatedAt: () => findReportInMapCache(queryClient, { id: reportId })?.updatedAt,
   })
 
   // ReportDetailPage stays mounted across a navigation from one report to
   // another on this same route — including its own "duplicate of" link to
-  // /k/${report.duplicateOf} — so none of this component's useState resets
+  // the original's /s<number> — so none of this component's useState resets
   // on its own. Without this, editing and saving report A leaves
   // editFeedback/isEditing/isChangingStatus set when the user clicks
   // through to report B: "Modifications enregistrées." would show for a
@@ -146,12 +209,7 @@ export function ReportDetail({
 
       {isError && <ErrorMessage message={fr.detail.loadError} onRetry={() => refetch()} />}
 
-      {!isLoading && !isError && !report && (
-        <div className="mt-6 text-center">
-          <h1 className="text-lg font-semibold text-neutral-900">{fr.detail.notFoundTitle}</h1>
-          <p className="mt-1 text-sm text-neutral-500">{fr.detail.notFoundBody}</p>
-        </div>
-      )}
+      {!isLoading && !isError && !report && <ReportNotFound />}
 
       {report && isEditing && (
         <div className="mt-4">
@@ -212,11 +270,11 @@ export function ReportDetail({
               </div>
             )}
 
-            {report.status === 'duplicate' && report.duplicateOf && (
+            {report.status === 'duplicate' && report.duplicateOfNumber !== null && (
               <p className="text-sm text-neutral-500">
-                {fr.detail.duplicateOfNotice}{' '}
+                {fr.detail.duplicateOfNotice(formatReportRef(report.duplicateOfNumber))}{' '}
                 <Link
-                  to={`/k/${report.duplicateOf}`}
+                  to={reportPath(report.duplicateOfNumber)}
                   {...(inOverlay ? { state: REPORT_OVERLAY_STATE, replace: true } : {})}
                   className="font-medium text-teal-700 hover:underline"
                 >
@@ -239,6 +297,12 @@ export function ReportDetail({
               <div>
                 <dt className="text-neutral-500">{fr.detail.confirmations}</dt>
                 <dd className="font-medium text-neutral-900">{report.confirmationsCount}</dd>
+              </div>
+              <div>
+                <dt className="text-neutral-500">{fr.detail.ref.label}</dt>
+                <dd>
+                  <ReportRefCopy number={report.number} />
+                </dd>
               </div>
             </dl>
 

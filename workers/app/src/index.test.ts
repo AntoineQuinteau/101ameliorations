@@ -7,7 +7,7 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
 } satisfies Env
 
-const REPORT_ID = '50979f48-f3ea-4c86-ad04-f52f95fbe827'
+const REPORT_NUMBER = 45783
 const REPORT = { title: 'Piste coupée', description: 'Travaux sans déviation' }
 const PHOTO = { storage_path: 'abc/photo.jpg' }
 
@@ -35,7 +35,7 @@ function stubSupabase(report: Reply, photo: Reply) {
 
 async function preview(report: Reply, photo: Reply) {
   const { release } = stubSupabase(report, photo)
-  const result = fetchReportPreview(env, REPORT_ID)
+  const result = fetchReportPreview(env, REPORT_NUMBER)
   await Promise.resolve()
   release()
   return result
@@ -53,13 +53,15 @@ afterEach(() => {
 describe('fetchReportPreview', () => {
   it('starts the report and photo reads together, before either resolves', async () => {
     const { fetchMock, release } = stubSupabase([REPORT], [PHOTO])
-    const result = fetchReportPreview(env, REPORT_ID)
+    const result = fetchReportPreview(env, REPORT_NUMBER)
     await Promise.resolve()
 
     const urls = fetchMock.mock.calls.map(([input]) => input)
     expect(urls).toHaveLength(2)
-    expect(urls.some((u) => u.includes('/reports_public?'))).toBe(true)
-    expect(urls.some((u) => u.includes('/report_photos?'))).toBe(true)
+    expect(urls.some((u) => u.includes('/reports_public?number=eq.45783&'))).toBe(true)
+    expect(
+      urls.some((u) => u.includes('/report_photos?') && u.includes('reports.number=eq.45783')),
+    ).toBe(true)
 
     release()
     expect(await result).toEqual({
@@ -96,7 +98,7 @@ describe('fetchReportPreview', () => {
 
   it('returns null without Supabase configured, and reads nothing', async () => {
     const { fetchMock } = stubSupabase([REPORT], [PHOTO])
-    expect(await fetchReportPreview({ ...env, SUPABASE_URL: '' }, REPORT_ID)).toBeNull()
+    expect(await fetchReportPreview({ ...env, SUPABASE_URL: '' }, REPORT_NUMBER)).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

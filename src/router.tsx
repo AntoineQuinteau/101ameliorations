@@ -22,7 +22,12 @@ export const router = createBrowserRouter([
     element: <App />,
     errorElement: <AppErrorPage />,
     children: [
-      { element: <MapRoute />, children: [{ index: true }, { path: 'k/:id' }] },
+      // ':reportRef' is the `/s45783` detail URL (MapRoute rejects any other segment);
+      // 'k/:id' the legacy uuid one, redirected to it.
+      {
+        element: <MapRoute />,
+        children: [{ index: true }, { path: ':reportRef' }, { path: 'k/:id' }],
+      },
       { path: 'new', element: <NewReportPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'export', element: <ExportPage /> },

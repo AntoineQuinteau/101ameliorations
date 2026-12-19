@@ -495,6 +495,7 @@ export type Database = {
           importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
           location: unknown
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
@@ -518,6 +519,7 @@ export type Database = {
           importance?: Database['public']['Enums']['report_importance']
           insee_code?: string | null
           location: unknown
+          number?: never
           proposed_solution?: string | null
           resolved_at?: string | null
           status?: Database['public']['Enums']['report_status']
@@ -540,6 +542,7 @@ export type Database = {
           importance?: Database['public']['Enums']['report_importance']
           insee_code?: string | null
           location?: unknown
+          number?: never
           proposed_solution?: string | null
           resolved_at?: string | null
           status?: Database['public']['Enums']['report_status']
@@ -658,6 +661,7 @@ export type Database = {
           created_at: string
           description: string | null
           duplicate_of: string | null
+          duplicate_of_number: number | null
           epci_name: string | null
           epci_siren: string | null
           id: string
@@ -665,6 +669,7 @@ export type Database = {
           insee_code: string | null
           lat: number | null
           lng: number | null
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
@@ -742,6 +747,7 @@ export type Database = {
           created_at: string
           description: string | null
           duplicate_of: string | null
+          duplicate_of_number: number | null
           epci_name: string | null
           epci_siren: string | null
           id: string
@@ -749,6 +755,7 @@ export type Database = {
           insee_code: string | null
           lat: number | null
           lng: number | null
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
@@ -825,6 +832,7 @@ export type Database = {
           created_at: string
           description: string | null
           duplicate_of: string | null
+          duplicate_of_number: number | null
           epci_name: string | null
           epci_siren: string | null
           id: string
@@ -832,6 +840,7 @@ export type Database = {
           insee_code: string | null
           lat: number | null
           lng: number | null
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
@@ -902,6 +911,7 @@ export type Database = {
           created_at: string
           description: string | null
           duplicate_of: string | null
+          duplicate_of_number: number | null
           epci_name: string | null
           epci_siren: string | null
           id: string
@@ -909,6 +919,7 @@ export type Database = {
           insee_code: string | null
           lat: number | null
           lng: number | null
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
@@ -937,6 +948,7 @@ export type Database = {
           created_at: string
           description: string | null
           duplicate_of: string | null
+          duplicate_of_number: number | null
           epci_name: string | null
           epci_siren: string | null
           id: string
@@ -944,6 +956,7 @@ export type Database = {
           insee_code: string | null
           lat: number | null
           lng: number | null
+          number: number
           proposed_solution: string | null
           resolved_at: string | null
           status: Database['public']['Enums']['report_status']
