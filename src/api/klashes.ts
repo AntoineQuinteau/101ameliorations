@@ -16,10 +16,10 @@ export async function fetchKlashesInBbox(bbox: Bbox): Promise<Klash[]> {
   return data.map(klashFromRow)
 }
 
-/** Total number of klashs ever reported across the whole service area, for the
+/** Total number of reports ever made across the whole service area, for the
  * map's counter (spec §6.1): every status but rejected and duplicate, resolved
  * ones included whatever their age. A head-only exact count — no rows travel. */
-export async function fetchTotalKlashCount(): Promise<number> {
+export async function fetchTotalReportCount(): Promise<number> {
   const { count, error } = await supabase
     .from('klashes')
     .select('id', { count: 'exact', head: true })

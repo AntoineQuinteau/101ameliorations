@@ -6,7 +6,7 @@ import type L from 'leaflet'
 import { AboutSheet } from './AboutSheet'
 import { AdminShortcut } from './AdminShortcut'
 import { AuthBadge } from './AuthBadge'
-import { TotalKlashCounter } from './TotalKlashCounter'
+import { TotalReportCounter } from './TotalReportCounter'
 import { BboxWatcher } from './BboxWatcher'
 import { ClusteredKlashMarkers } from './ClusteredKlashMarkers'
 import { DesktopFiltersCard } from './DesktopFiltersCard'
@@ -330,7 +330,7 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
 
       <AuthBadge />
 
-      {showFloatingControls && <TotalKlashCounter />}
+      {showFloatingControls && <TotalReportCounter />}
 
       {showFloatingControls && <AdminShortcut />}
 

@@ -6,6 +6,19 @@ function formatCount(count: number): string {
   return countFormat.format(count)
 }
 
+// "56", "126", "1,7k", "12k": exact below 1 000, then a decimal only while
+// the figure has one digit, with the unit glued to the number as in "1,7k"
+// (Intl puts a space before it).
+const compactCountFormats = [1, 0].map(
+  (maximumFractionDigits) =>
+    new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits }),
+)
+function formatCompactCount(count: number): string {
+  if (count < 1000) return String(count)
+  const format = count < 10_000 ? compactCountFormats[0] : compactCountFormats[1]
+  return format.format(count).replace(/\s/g, '')
+}
+
 export const fr = {
   app: {
     name: '101améliorations',
@@ -67,7 +80,7 @@ export const fr = {
     backToMap: 'Retour à la carte',
   },
   map: {
-    loadError: 'Impossible de charger les klashs de cette zone.',
+    loadError: 'Impossible de charger les signalements de cette zone.',
     viewDetail: 'Voir le détail',
     confirmationsCount: (count: number) =>
       count === 0
@@ -75,16 +88,14 @@ export const fr = {
         : count === 1
           ? '1 confirmation'
           : `${count} confirmations`,
-    // Total counter at the top of the map (spec §6.1). The short form is used
-    // on narrow phones, where the full one would run into the side buttons.
-    totalKlashes: (count: number) =>
-      count === 0
-        ? 'Aucun klash signalé'
-        : count === 1
-          ? '1 klash signalé'
-          : `${formatCount(count)} klashs signalés`,
-    totalKlashesShort: (count: number) =>
-      count <= 1 ? `${count} klash` : `${formatCount(count)} klashs`,
+    // Total counter at the top of the map (spec §6.1). `totalReportsCount` is
+    // the highlighted figure, compact from 1 000 on ("1,7k") so the pill fits
+    // between the side buttons on any phone; `totalReportsLabel` follows it;
+    // `totalReportsExact` is the full sentence read out to screen readers.
+    totalReportsCount: (count: number) => formatCompactCount(count),
+    totalReportsLabel: (count: number) => (count <= 1 ? 'signalement !' : 'signalements !'),
+    totalReportsExact: (count: number) =>
+      count <= 1 ? `${count} signalement au total` : `${formatCount(count)} signalements au total`,
     reportHere: 'Signaler ici',
     reportWhereIAm: 'Signaler là où je suis',
     draftInProgress: 'Déclaration en cours — reprendre',
@@ -149,7 +160,7 @@ export const fr = {
   detail: {
     dialogLabel: 'Détail du signalement',
     notFoundTitle: 'Signalement introuvable',
-    notFoundBody: "Ce klash n'existe pas ou n'est plus visible.",
+    notFoundBody: "Ce signalement n'existe pas ou n'est plus visible.",
     loadError: 'Impossible de charger ce signalement.',
     reportedBy: 'Signalé par',
     badgesLabel: 'Catégorie, importance et statut',
@@ -158,7 +169,7 @@ export const fr = {
     resolvedOn: (date: string) => `Résolu le ${date}`,
     updatedOn: (date: string) => `Mis à jour le ${date}`,
     confirmations: 'Confirmations',
-    duplicateOfNotice: "Ce signalement est marqué comme doublon d'un autre klash.",
+    duplicateOfNotice: "Ce signalement est marqué comme doublon d'un autre signalement.",
     confirm: 'Je confirme',
     confirmed: 'Confirmé',
     confirmError: "Impossible d'enregistrer votre confirmation.",
@@ -292,7 +303,7 @@ export const fr = {
   me: {
     title: 'Mon espace',
     myKlashes: 'Mes signalements',
-    myKlashesEmpty: "Vous n'avez pas encore signalé de klash.",
+    myKlashesEmpty: "Vous n'avez pas encore fait de signalement.",
     myKlashesEmptyCta: 'Voir la carte',
     loadError: 'Impossible de charger vos signalements.',
     roleLabel: 'Rôle',
@@ -491,7 +502,7 @@ export const fr = {
       results: 'Résultats',
     },
     touch: {
-      label: 'Attribuer les inscriptions, installations et klashs au',
+      label: 'Attribuer les inscriptions, installations et signalements au',
       first: 'premier contact',
       last: 'dernier contact',
       hint: "Premier contact : le canal par lequel la personne a découvert l'application. Dernier contact : celui par lequel elle est arrivée la dernière fois avant de s'inscrire ou d'installer.",
@@ -592,10 +603,10 @@ export const fr = {
       scans: 'Scans',
       signups: 'Inscriptions',
       installs: 'Installations',
-      klashes: 'Klashs',
+      klashes: 'Signalements',
       scansToSignups: 'Scans → inscriptions',
       signupsToInstalls: 'Inscriptions → installations',
-      klashesPerSignup: 'Klashs / inscription',
+      klashesPerSignup: 'Signalements / inscription',
     },
     results: {
       bySource: 'Par émetteur',
@@ -606,7 +617,7 @@ export const fr = {
       inactive: '(désactivé)',
       empty: 'Aucune donnée pour le moment.',
       loadError: 'Impossible de charger les statistiques.',
-      klashesHint: 'Klashs : signalements des comptes venus de ce canal, hors rejetés et doublons.',
+      klashesHint: 'Signalements : ceux des comptes venus de ce canal, hors rejetés et doublons.',
     },
   },
   pwa: {
@@ -703,7 +714,7 @@ export const fr = {
         heading: 'Qui voit quoi',
         body: [
           'Votre email n’est jamais affiché publiquement. Seul votre pseudo (ou « Usager » à défaut) apparaît sur vos signalements et commentaires.',
-          'Les membres de l’association (rôle « modérateur »), de la collectivité (rôle « autorité ») et les administrateurs peuvent consulter l’email associé à un signalement, afin de recontacter son auteur si nécessaire. Chaque consultation est enregistrée (date, klash concerné, compte l’ayant consultée) dans un journal d’audit conservé 12 mois et consultable uniquement par un administrateur.',
+          'Les membres de l’association (rôle « modérateur »), de la collectivité (rôle « autorité ») et les administrateurs peuvent consulter l’email associé à un signalement, afin de recontacter son auteur si nécessaire. Chaque consultation est enregistrée (date, signalement concerné, compte l’ayant consultée) dans un journal d’audit conservé 12 mois et consultable uniquement par un administrateur.',
         ],
       },
       retention: {
