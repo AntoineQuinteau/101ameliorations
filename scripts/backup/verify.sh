@@ -23,10 +23,15 @@ expected=$(row_counts "$dir/data.sql" "$dir/history-data.sql")
 diff <(cat "$dir/row-counts.txt") <(echo "$expected") > /dev/null \
   || fail "row-counts.txt does not match the dump files"
 
-for table in auth.users public.reports public.profiles storage.buckets storage.objects \
+for table in auth.users public.profiles storage.buckets storage.objects \
   supabase_migrations.schema_migrations; do
   grep -q "^$table " <<< "$expected" || fail "$table is missing from the dump"
 done
+# The reports table was called public.klashes before the
+# 20261219090000_rename_klash_to_report migration: dumps taken earlier (the
+# pre-migration restore point among them) hold that name instead.
+grep -qE '^public\.(reports|klashes) ' <<< "$expected" \
+  || fail "public.reports (public.klashes before the rename) is missing from the dump"
 grep -q '^supabase_migrations.schema_migrations [1-9]' <<< "$expected" \
   || fail "the migration history is empty"
 
