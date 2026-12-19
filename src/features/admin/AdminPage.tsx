@@ -11,12 +11,13 @@ import { AdminReportTable } from './AdminReportTable'
 import { RoleManagement } from './RoleManagement'
 import { canAccessAdmin } from '../../lib/reportPermissions'
 import { TriageQueue } from './TriageQueue'
+import { AdminHelp } from './AdminHelp'
 import { BackLink } from '../../components/BackLink'
 import { TabButton } from '../../components/TabButton'
 
 /** `/admin` (spec §6.6, rôles ≥ moderator). Scoped for this step to a
- * paginated/filtered report table, the "à trier" queue, and role management
- * for admins — batch actions and statistics are explicitly deferred to a
+ * paginated/filtered report table, the "à trier" queue, role management
+ * for admins and a help tab on roles and statuses — batch actions and statistics are explicitly deferred to a
  * later step. A thin orchestrator, like MePage: each tab's content is a
  * self-contained component that owns its own query.
  *
@@ -42,6 +43,7 @@ export function AdminPage() {
   const availableTabs: AdminTab[] = [
     ...(isStaff ? (['reports', 'triage'] as const) : []),
     ...(isAdmin ? (['roles'] as const) : []),
+    ...(isStaff ? (['help'] as const) : []),
   ]
   const effectiveTab: AdminTab =
     !isResolved || availableTabs.includes(tab) ? tab : (availableTabs[0] ?? 'reports')
@@ -72,12 +74,18 @@ export function AdminPage() {
             {fr.admin.tabs.roles}
           </TabButton>
         )}
+        {isStaff && (
+          <TabButton active={effectiveTab === 'help'} onClick={() => changeTab('help')}>
+            {fr.admin.tabs.help}
+          </TabButton>
+        )}
       </div>
 
       <div className="mt-4">
         {effectiveTab === 'reports' && isStaff && <AdminReportTable />}
         {effectiveTab === 'triage' && isStaff && <TriageQueue />}
         {effectiveTab === 'roles' && isAdmin && <RoleManagement />}
+        {effectiveTab === 'help' && isStaff && <AdminHelp />}
       </div>
     </div>
   )

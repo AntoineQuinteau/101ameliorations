@@ -888,6 +888,14 @@ export type Database = {
         Returns: undefined
       }
       refresh_report_admin_areas: { Args: Record<PropertyKey, never>; Returns: undefined }
+      report_communes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          commune_name: string
+          insee_code: string
+          reports_count: number
+        }[]
+      }
       reports_in_bbox: {
         Args: { max_lat: number; max_lng: number; min_lat: number; min_lng: number }
         Returns: {

@@ -9,7 +9,10 @@ import type { ReportStatus } from '../types/report'
 // still the authority: this only decides what to *show*, not what's
 // allowed — every transition the UI triggers goes through the
 // change_report_status RPC, which re-checks everything server-side.
-const MODERATOR_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
+//
+// Exported for /admin's help tab, which draws the graph from these same
+// arrows so the explanation can't drift from what the UI offers.
+export const MODERATOR_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
   ['new', 'rejected'],
   ['new', 'duplicate'],
   ['new', 'transmitted'],
@@ -18,7 +21,7 @@ const MODERATOR_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
   ['transmitted', 'new'],
 ]
 
-const AUTHORITY_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
+export const AUTHORITY_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
   ['new', 'acknowledged'],
   ['transmitted', 'acknowledged'],
   ['acknowledged', 'in_progress'],

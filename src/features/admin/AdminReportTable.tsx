@@ -22,7 +22,8 @@ import type { ReportCategory, ReportStatus } from '../../types/report'
 import { reportCategoryLabel, reportCategorySchema, reportStatusSchema } from '../../types/report'
 import { formatDate } from '../../utils/formatDate'
 import { AdminReportCardList } from './AdminReportCardList'
-import { useAdminReports } from './useAdminReports'
+import { ProposedSolutionIcon } from './ProposedSolutionIcon'
+import { useAdminReports, useReportCommunes } from './useAdminReports'
 
 /** A column header that sorts the table (spec §6.6). A real `<button>` inside
  * the `<th>`, so it is reachable and activable from the keyboard; the sort
@@ -91,12 +92,14 @@ export function AdminReportTable() {
     () => ({
       status: params.status,
       category: params.category,
+      inseeCode: params.inseeCode,
       since,
       searchText: params.searchText,
     }),
-    [params.status, params.category, since, params.searchText],
+    [params.status, params.category, params.inseeCode, since, params.searchText],
   )
 
+  const communes = useReportCommunes()
   const { data, isLoading, isError, isPlaceholderData, refetch } = useAdminReports(
     filters,
     { sort: params.sort, direction: params.direction },
@@ -249,6 +252,29 @@ export function AdminReportTable() {
         </label>
 
         <label className="flex flex-col gap-1 text-sm text-neutral-700">
+          {fr.admin.table.communeLabel}
+          <select
+            value={params.inseeCode ?? ''}
+            onChange={(event) => updateParams({ inseeCode: event.target.value || null })}
+            className="w-full min-w-0 rounded-md border border-neutral-300 px-3 py-2 text-sm md:w-auto md:max-w-56 focus:border-teal-700 focus:ring-1 focus:ring-teal-700 focus:outline-none"
+          >
+            <option value="">{fr.admin.table.communeAny}</option>
+            {/* A commune from a shared link that no longer has reports (or
+                while the list loads) stays selectable, so the select never
+                shows "any commune" over a filtered table. */}
+            {params.inseeCode &&
+              !communes.data?.some((commune) => commune.inseeCode === params.inseeCode) && (
+                <option value={params.inseeCode}>{params.inseeCode}</option>
+              )}
+            {communes.data?.map((commune) => (
+              <option key={commune.inseeCode} value={commune.inseeCode}>
+                {fr.admin.table.communeOption(commune.name, commune.reportsCount)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm text-neutral-700">
           {fr.admin.table.periodLabel}
           <select
             value={params.period}
@@ -341,9 +367,7 @@ export function AdminReportTable() {
                         >
                           {report.title}
                         </Link>
-                        {report.proposedSolution && (
-                          <Badge label={fr.admin.table.hasProposedSolution} tone="indigo" />
-                        )}
+                        {report.proposedSolution && <ProposedSolutionIcon />}
                       </div>
                     </td>
                     <td className="py-2 pr-3">
