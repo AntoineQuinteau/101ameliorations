@@ -11,7 +11,7 @@ import { AdminReportTable } from './AdminReportTable'
 import { RoleManagement } from './RoleManagement'
 import { canAccessAdmin } from '../../lib/reportPermissions'
 import { TriageQueue } from './TriageQueue'
-import { AdminHelp } from './AdminHelp'
+import { StatusGuide } from '../statusGuide/StatusGuide'
 import { BackLink } from '../../components/BackLink'
 import { TabButton } from '../../components/TabButton'
 
@@ -85,7 +85,7 @@ export function AdminPage() {
         {effectiveTab === 'reports' && isStaff && <AdminReportTable />}
         {effectiveTab === 'triage' && isStaff && <TriageQueue />}
         {effectiveTab === 'roles' && isAdmin && <RoleManagement />}
-        {effectiveTab === 'help' && isStaff && <AdminHelp />}
+        {effectiveTab === 'help' && isStaff && <StatusGuide forStaff />}
       </div>
     </div>
   )

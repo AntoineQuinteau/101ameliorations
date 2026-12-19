@@ -85,8 +85,12 @@ test.describe('admin', () => {
 
       await page.getByRole('button', { name: 'Aide', exact: true }).click()
       await expect(page).toHaveURL(/tab=help/)
-      await expect(page.getByRole('heading', { name: "Statuts d'un signalement" })).toBeVisible()
-      await expect(page.getByRole('heading', { name: 'Qui peut faire quoi' })).toBeVisible()
+      // The same guide as the public /statuts page, plus the staff-only line.
+      await expect(
+        page.getByRole('heading', { name: 'Ce que veut dire chaque statut' }),
+      ).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Toutes les permissions' })).toBeVisible()
+      await expect(page.getByText(/apparaît dans l'onglet « À trier »/)).toBeVisible()
     })
   }
 
