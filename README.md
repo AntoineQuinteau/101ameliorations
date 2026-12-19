@@ -160,7 +160,7 @@ tableau des scripts ci-dessus. Ne jamais éditer les PNG générés à la main.
 
 ## Liens de campagne et attribution
 
-Liens courts `/r/:slug` (Worker `workers/app/`), QR codes, attribution first/last touch et mesure des visites (Umami, variable optionnelle `VITE_UMAMI_WEBSITE_ID`) : voir [`docs/campaign-tracking.md`](docs/campaign-tracking.md). Pour le déploiement : `wrangler.jsonc` envoie `/k/*`, `/r/*` et `/ios-manifest.webmanifest` au Worker ; la variable de dépôt `VITE_UMAMI_WEBSITE_ID` n'est lue que par le job de production.
+Liens courts `/r/:slug` (Worker `workers/app/`), QR codes, attribution first/last touch et mesure des visites (Umami, variable optionnelle `VITE_UMAMI_WEBSITE_ID`) : voir [`docs/campaign-tracking.md`](docs/campaign-tracking.md). Pour le déploiement : `wrangler.jsonc` envoie les URL de signalement (`/s<numéro>`, `/S<numéro>`, `/k/*`), `/r/*` et `/ios-manifest.webmanifest` au Worker ; la variable de dépôt `VITE_UMAMI_WEBSITE_ID` n'est lue que par le job de production.
 
 ## Export des données
 
@@ -171,14 +171,22 @@ façon la pagination (`max_rows = 1000`).
 
 ## Open Graph (aperçus de lien)
 
-Un lien `/k/:id` partagé affiche le titre, la description et la photo du signalement
+Un lien `/s45783` partagé affiche le titre, la description et la photo du signalement
 dans son aperçu (WhatsApp, Slack, etc.). Une SPA ne peut pas produire ça seule
 (les robots n'exécutent pas son JS) : `workers/app/src/index.ts` s'exécute avant
-le service d'assets sur `/k/*` (`wrangler.jsonc` → `assets.run_worker_first`),
-lit le signalement via PostgREST (clé anon) et réécrit les balises `<title>`/`og:*`
-avec `HTMLRewriter`. Toute erreur (signalement introuvable, Supabase injoignable,
-timeout) renvoie la coquille par défaut telle quelle — jamais un point de panne
-pour la page elle-même. Toutes les autres routes ne passent pas par ce Worker.
+le service d'assets sur les URL de signalement (`wrangler.jsonc` →
+`assets.run_worker_first`, qui énumère `/s0*` à `/s9*` pour ne jamais capter
+`/sw.js`), lit le signalement via PostgREST (clé anon) et réécrit les balises
+`<title>`/`og:*` avec `HTMLRewriter`. Toute erreur (signalement introuvable, Supabase
+injoignable, timeout) renvoie la coquille par défaut telle quelle — jamais un point de
+panne pour la page elle-même. Le même Worker redirige en 301 vers `/s<numéro>` les
+graphies `/S45783` et les anciens liens `/k/<uuid>` (`workers/app/src/reportPath.ts`) ;
+un ancien lien qu'il ne sait pas résoudre est servi tel quel, et l'app le redirige
+elle-même. Toutes les autres routes ne passent pas par ce Worker.
+
+Référence courte : chaque signalement a un numéro (`reports.number`, attribué par la
+base) affiché, exporté et partagé sous la forme `S45783` (spec §4) ; l'UUID reste la
+clé de toutes les relations. Helpers côté app : `src/lib/reportRef.ts`.
 
 ## Monitoring (Sentry)
 
@@ -326,7 +334,7 @@ npx wrangler versions upload \
 ```
 
 Config : [`wrangler.jsonc`](wrangler.jsonc) (dossier d'assets `./dist`, fallback SPA,
-Worker `workers/app/src/index.ts` sur `/k/*` seulement).
+Worker `workers/app/src/index.ts` sur les URL de signalement, `/r/*` et le manifeste iOS seulement).
 
 Les migrations partent sur STAGING puis en prod **par la CI** (voir « Promotion STAGING
 → production » plus bas) — plus de `npx supabase db push` manuel en prod. Rejouer `seed.sql` en

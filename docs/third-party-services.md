@@ -30,7 +30,7 @@ Légende des emplacements :
 | ------------------------- | ---------------------------------------------------------------- | ----------------------- |
 | Supabase (prod + STAGING) | Base Postgres/PostGIS, Auth OTP email, Storage photos, RLS       | Oui                     |
 | Fournisseur SMTP          | Envoi des emails OTP de Supabase Auth (Resend, Postmark…)        | Oui en prod             |
-| Cloudflare Workers        | Hébergement du front statique + Worker `/k/*`, `/r/*`            | Oui                     |
+| Cloudflare Workers        | Hébergement du front statique + Worker `/s<n>`, `/k/*`, `/r/*`   | Oui                     |
 | Cloudflare Turnstile      | Captcha invisible à la connexion                                 | Oui en prod (build)     |
 | Cloudflare Worker QR      | Génère le QR code des previews de PR                             | CI uniquement           |
 | MapTiler                  | Tuiles de fond de carte                                          | Oui (sauf proxy de dev) |
@@ -106,8 +106,9 @@ En local, aucun SMTP : les emails arrivent dans Mailpit (`http://127.0.0.1:54324
 ## Cloudflare Workers (hébergement)
 
 **Rôle** : servir le bundle statique (`dist/`) et un Worker minimal
-([`workers/app/`](../workers/app/)) pour les tags Open Graph de `/k/:id`, la redirection
-`/r/:slug` et le manifeste iOS. Config : [`wrangler.jsonc`](../wrangler.jsonc) (Worker
+([`workers/app/`](../workers/app/)) pour les tags Open Graph de `/s<numéro>` (et les redirections 301
+de `/S<numéro>` et des anciens `/k/:id` vers cette URL), la redirection `/r/:slug` et le
+manifeste iOS. Config : [`wrangler.jsonc`](../wrangler.jsonc) (Worker
 `101ameliorations`). Previews : `wrangler versions upload --preview-alias pr-<N>` ;
 production : `wrangler deploy`.
 
