@@ -18,9 +18,12 @@ create temp table allowed_transitions (
 insert into allowed_transitions (role, from_status, to_status) values
   ('moderator', 'new',       'rejected'),
   ('moderator', 'new',       'duplicate'),
+  ('moderator', 'new',       'transmitted'),
   ('moderator', 'rejected',  'new'),
   ('moderator', 'duplicate', 'new'),
+  ('moderator', 'transmitted', 'new'),
   ('authority', 'new',          'acknowledged'),
+  ('authority', 'transmitted',  'acknowledged'),
   ('authority', 'acknowledged', 'in_progress'),
   ('authority', 'in_progress',  'resolved'),
   ('authority', 'resolved',     'in_progress'),
@@ -28,7 +31,10 @@ insert into allowed_transitions (role, from_status, to_status) values
   ('admin', 'new',          'duplicate'),
   ('admin', 'rejected',     'new'),
   ('admin', 'duplicate',    'new'),
+  ('admin', 'transmitted',  'new'),
+  ('admin', 'new',          'transmitted'),
   ('admin', 'new',          'acknowledged'),
+  ('admin', 'transmitted',  'acknowledged'),
   ('admin', 'acknowledged', 'in_progress'),
   ('admin', 'in_progress',  'resolved'),
   ('admin', 'resolved',     'in_progress');
