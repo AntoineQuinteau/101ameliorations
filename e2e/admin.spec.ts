@@ -73,7 +73,7 @@ test.describe('admin', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
     // Every report listed is in that commune: its detail page says so.
-    await page.locator('a[href^="/k/"]:visible').first().click()
+    await page.locator('a[href^="/s"]:visible').first().click()
     await expect(page.getByText(`Commune : ${label}`)).toBeVisible()
   })
 
