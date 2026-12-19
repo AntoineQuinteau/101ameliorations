@@ -31,6 +31,7 @@ const PERMISSIONS: ReadonlyArray<{
   { key: 'moderateAny', allowed: { moderator: true, admin: true } },
   { key: 'sortStatuses', allowed: { moderator: true, admin: true } },
   { key: 'processStatuses', allowed: { authority: true, admin: true } },
+  { key: 'validateStatuses', allowed: { moderator: true, admin: true } },
   { key: 'authorEmail', allowed: { moderator: true, authority: true, admin: true } },
   {
     key: 'export',

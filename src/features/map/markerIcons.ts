@@ -15,13 +15,13 @@ const IMPORTANCE_COLOR: Record<ReportImportance, string> = {
 const RESOLVED_COLOR = '#9ca3af' // neutral-400
 
 /** Which color/opacity a marker should use for a report's importance + status. Resolved
- * reports are shown muted regardless of importance (spec §6.1), since they're no longer
+ * (and validated) reports are shown muted regardless of importance (spec §6.1), since they're no longer
  * actionable. Pure so it can be unit tested without touching Leaflet. */
 export function getMarkerVariant(
   importance: ReportImportance,
   status: ReportStatus,
 ): MarkerVariant {
-  if (status === 'resolved') {
+  if (status === 'resolved' || status === 'validated') {
     return { color: RESOLVED_COLOR, opacity: 0.6 }
   }
   return { color: IMPORTANCE_COLOR[importance], opacity: 1 }

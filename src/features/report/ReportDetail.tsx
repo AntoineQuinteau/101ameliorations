@@ -373,7 +373,7 @@ function ReportDetailContent({
             </div>
 
             <p className="text-xs text-neutral-500">
-              {report.status === 'resolved' && report.resolvedAt
+              {(report.status === 'resolved' || report.status === 'validated') && report.resolvedAt
                 ? fr.detail.resolvedOn(formatDate(report.resolvedAt))
                 : fr.detail.updatedOn(formatDate(report.updatedAt))}
             </p>

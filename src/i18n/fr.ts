@@ -61,6 +61,7 @@ export const fr = {
     acknowledged: 'Pris en compte',
     in_progress: 'En cours de traitement',
     resolved: 'Résolu',
+    validated: 'Validé',
     rejected: 'Rejeté',
     duplicate: 'Doublon',
   },
@@ -515,9 +516,9 @@ export const fr = {
         descriptions: {
           user: "Tout compte connecté. Crée des signalements, ajoute des photos, confirme et commente. Modifie ou supprime ses propres commentaires, et son signalement tant qu'il est « Nouveau ».",
           moderator:
-            "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
+            "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Valide le travail de la collectivité sur les signalements résolus, ou les lui renvoie. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
           authority:
-            "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
+            "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Ne peut pas valider ses propres résolutions ni toucher un signalement validé. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
           admin:
             'Cumule les droits du modérateur et de la collectivité, et attribue les rôles (onglet « Rôles »).',
         },
@@ -533,7 +534,9 @@ export const fr = {
           acknowledged: 'La collectivité a pris connaissance du problème.',
           in_progress: 'Une intervention est programmée ou en cours.',
           resolved:
-            'Le problème est corrigé. Reste visible sur la carte 90 jours après la résolution, et peut être rouvert si besoin.',
+            "La collectivité indique que le problème est corrigé. En attente de validation par l'association, qui peut aussi le renvoyer en traitement. Reste visible sur la carte 90 jours après la résolution.",
+          validated:
+            "L'association a confirmé que le problème est bien corrigé. C'est le dernier statut. Reste visible sur la carte 90 jours après la résolution, et peut être rouvert par l'association si le problème réapparaît.",
           rejected:
             "Hors sujet, hors zone ou non fondé. N'apparaît plus sur la carte mais reste consultable par son lien.",
           duplicate:
@@ -543,8 +546,8 @@ export const fr = {
       flow: {
         title: 'Passage d’un statut à l’autre',
         usualPath:
-          'Parcours habituel : Nouveau → Transmis → Pris en compte → En cours de traitement → Résolu. La collectivité peut aussi prendre en compte directement un signalement « Nouveau ».',
-        moderatorTitle: 'Modérateur (tri)',
+          'Parcours habituel : Nouveau → Transmis → Pris en compte → En cours de traitement → Résolu → Validé. La collectivité peut aussi prendre en compte directement un signalement « Nouveau ». Seule l’association valide une résolution.',
+        moderatorTitle: 'Modérateur (tri et validation)',
         authorityTitle: 'Collectivité (traitement)',
         arrowLabel: 'vers',
         adminNote: "L'administrateur peut effectuer tous ces changements.",
@@ -568,6 +571,8 @@ export const fr = {
             "Modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire",
           sortStatuses: 'Statuts de tri : Rejeté, Doublon, Transmis, retour à Nouveau',
           processStatuses: 'Statuts de traitement : Pris en compte, En cours de traitement, Résolu',
+          validateStatuses:
+            'Validation : Validé, ou renvoi en traitement d’un signalement résolu ou validé',
           authorEmail: "Voir l'email de l'auteur d'un signalement (pour le recontacter)",
           export: 'Exporter les données (CSV, GeoJSON)',
           manageRoles: 'Gérer les rôles',
