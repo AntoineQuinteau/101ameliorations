@@ -1,12 +1,13 @@
-// Also answers /r/:slug (campaign short links, see ./redirect.ts) and
-// /ios-manifest.webmanifest (see ./manifest.ts).
+// Also answers /r/:slug (campaign short links, see ./redirect.ts),
+// /ios-manifest.webmanifest (see ./manifest.ts), and the redirects of the
+// non-canonical and legacy report URLs to /s<number> (see ./reportPath.ts).
 //
-// Rewrites the Open Graph / Twitter tags on /k/:id (spec §6.3, §9.8) so a
+// Rewrites the Open Graph / Twitter tags on /s<number> (spec §6.3, §9.8) so a
 // shared link previews with the report's own title, description and photo —
 // something a client-side SPA cannot do itself, since crawlers never run
 // its JS. Every other route falls through to the normal asset pipeline
-// unchanged (see wrangler.jsonc's `assets.run_worker_first`, scoped to
-// `/k/*` only).
+// unchanged (see wrangler.jsonc's `assets.run_worker_first`, scoped to the
+// paths above).
 //
 // This is a bonus, never a point of failure for the page: any error —
 // report not found, Supabase unreachable, a timeout, missing env vars —
@@ -15,6 +16,7 @@
 
 import { handleIosManifest } from './manifest'
 import { handleCampaignRedirect } from './redirect'
+import { handleReportPathRedirect, parseReportRefPath } from './reportPath'
 
 export interface Env {
   ASSETS: Fetcher
@@ -22,7 +24,6 @@ export interface Env {
   SUPABASE_PUBLISHABLE_KEY: string
 }
 
-const REPORT_PATH_PATTERN = /^\/k\/([0-9a-f-]{36})\/?$/i
 const FETCH_TIMEOUT_MS = 1500
 const SITE_NAME = '101améliorations'
 // Mirrors src/i18n/fr.ts's fr.app.tagline — see vite.config.ts for why this
@@ -51,19 +52,23 @@ function escapeHtmlAttribute(value: string): string {
 
 /** Reads the report's first photo, or `null` when it has none or the read fails:
  * a report with no photo (or a hiccup fetching one) still gets a preview, just
- * without an image — not worth failing the whole thing over. */
+ * without an image — not worth failing the whole thing over. Filters on the
+ * report's number through an embedded `reports` join, so it needs no uuid and
+ * can run alongside the report read. */
 async function fetchFirstPhotoUrl(
   env: Env,
-  reportId: string,
+  reportNumber: number,
   init: RequestInit,
 ): Promise<string | null> {
   try {
     const photoResponse = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/report_photos?report_id=eq.${reportId}&select=storage_path&order=created_at.asc&limit=1`,
+      `${env.SUPABASE_URL}/rest/v1/report_photos?select=storage_path,reports!inner()&reports.number=eq.${reportNumber}&order=created_at.asc&limit=1`,
       init,
     )
     if (!photoResponse.ok) {
-      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { reportId })
+      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, {
+        reportNumber,
+      })
       return null
     }
     const [photo] = await photoResponse.json<ReportPhotoRow[]>()
@@ -71,7 +76,7 @@ async function fetchFirstPhotoUrl(
       ? `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${photo.storage_path}`
       : null
   } catch (error) {
-    console.warn('og-preview: photo read threw', { reportId, error: String(error) })
+    console.warn('og-preview: photo read threw', { reportNumber, error: String(error) })
     return null
   }
 }
@@ -84,7 +89,7 @@ async function fetchFirstPhotoUrl(
  * timeout. */
 export async function fetchReportPreview(
   env: Env,
-  reportId: string,
+  reportNumber: number,
 ): Promise<ReportPreview | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     console.warn('og-preview: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing')
@@ -102,14 +107,16 @@ export async function fetchReportPreview(
   // Started before awaiting the report so both round trips overlap; it never
   // rejects, so it cannot surface as an unhandled rejection when the report
   // read below returns early.
-  const imageUrlPromise = fetchFirstPhotoUrl(env, reportId, init)
+  const imageUrlPromise = fetchFirstPhotoUrl(env, reportNumber, init)
 
   const reportResponse = await fetch(
-    `${env.SUPABASE_URL}/rest/v1/reports_public?id=eq.${reportId}&select=title,description`,
+    `${env.SUPABASE_URL}/rest/v1/reports_public?number=eq.${reportNumber}&select=title,description`,
     init,
   )
   if (!reportResponse.ok) {
-    console.warn(`og-preview: report read failed with HTTP ${reportResponse.status}`, { reportId })
+    console.warn(`og-preview: report read failed with HTTP ${reportResponse.status}`, {
+      reportNumber,
+    })
     return null
   }
   const [report] = await reportResponse.json<ReportPreviewRow[]>()
@@ -126,15 +133,19 @@ export default {
     const iosManifest = await handleIosManifest(request, env)
     if (iosManifest) return iosManifest
 
-    const url = new URL(request.url)
-    const match = request.method === 'GET' ? REPORT_PATH_PATTERN.exec(url.pathname) : null
-    if (!match) return env.ASSETS.fetch(request)
+    const reportPathRedirect = await handleReportPathRedirect(request, env)
+    if (reportPathRedirect) return reportPathRedirect
 
-    const reportId = match[1]
+    const url = new URL(request.url)
+    // Past the redirect above, a matching path is the canonical /s<number>.
+    const ref = request.method === 'GET' ? parseReportRefPath(url.pathname) : null
+    if (!ref) return env.ASSETS.fetch(request)
+
+    const reportNumber = ref.number
     // The shell and the preview are independent: fetch them side by side.
     const [preview, shellResponse] = await Promise.all([
-      fetchReportPreview(env, reportId).catch((error: unknown) => {
-        console.warn('og-preview: report read threw', { reportId, error: String(error) })
+      fetchReportPreview(env, reportNumber).catch((error: unknown) => {
+        console.warn('og-preview: report read threw', { reportNumber, error: String(error) })
         return null
       }),
       // Fetching the original request as-is, not `/index.html` directly: the
