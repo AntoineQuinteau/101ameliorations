@@ -507,78 +507,6 @@ export const fr = {
       selfDemoteWarning:
         "Vous êtes sur le point de retirer votre propre rôle d'administrateur. Vous perdrez l'accès à cette page.",
     },
-    help: {
-      intro:
-        "Qui fait quoi dans l'application : les rôles des comptes, les statuts d'un signalement et la façon dont un signalement passe de l'un à l'autre.",
-      roles: {
-        title: 'Rôles',
-        descriptions: {
-          user: "Tout compte connecté. Crée des signalements, ajoute des photos, confirme et commente. Modifie ou supprime ses propres commentaires, et son signalement tant qu'il est « Nouveau ».",
-          moderator:
-            "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
-          authority:
-            "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
-          admin:
-            'Cumule les droits du modérateur et de la collectivité, et attribue les rôles (onglet « Rôles »).',
-        },
-        campaignsFlag:
-          "En plus du rôle, un administrateur peut accorder à n'importe quel compte le droit de créer et de suivre les liens de campagne.",
-      },
-      statuses: {
-        title: "Statuts d'un signalement",
-        descriptions: {
-          new: "Tout juste créé, pas encore trié. Son auteur peut encore le modifier ou le supprimer. Après 7 jours sans suite, il apparaît dans l'onglet « À trier ».",
-          transmitted:
-            "Vérifié par l'association et transmis à la collectivité, qui doit maintenant le prendre en compte.",
-          acknowledged: 'La collectivité a pris connaissance du problème.',
-          in_progress: 'Une intervention est programmée ou en cours.',
-          resolved:
-            'Le problème est corrigé. Reste visible sur la carte 90 jours après la résolution, et peut être rouvert si besoin.',
-          rejected:
-            "Hors sujet, hors zone ou non fondé. N'apparaît plus sur la carte mais reste consultable par son lien.",
-          duplicate:
-            "Même problème qu'un signalement existant, vers lequel il renvoie. N'apparaît plus sur la carte.",
-        },
-      },
-      flow: {
-        title: 'Passage d’un statut à l’autre',
-        usualPath:
-          'Parcours habituel : Nouveau → Transmis → Pris en compte → En cours de traitement → Résolu. La collectivité peut aussi prendre en compte directement un signalement « Nouveau ».',
-        moderatorTitle: 'Modérateur (tri)',
-        authorityTitle: 'Collectivité (traitement)',
-        arrowLabel: 'vers',
-        adminNote: "L'administrateur peut effectuer tous ces changements.",
-        historyNote:
-          'Chaque changement de statut est historisé sur la page du signalement, avec son auteur et une note facultative (ex. « intervention programmée semaine 38 »).',
-      },
-      permissions: {
-        title: 'Qui peut faire quoi',
-        actionColumn: 'Action',
-        anonymous: 'Visiteur',
-        allowed: 'Autorisé',
-        notAllowed: 'Non autorisé',
-        withFlag: 'Sur droit',
-        rows: {
-          view: 'Voir la carte, les signalements, les photos et les commentaires',
-          create: 'Créer un signalement, ajouter des photos',
-          confirm: 'Confirmer un signalement (+1)',
-          comment: 'Commenter',
-          editOwn: 'Modifier ou supprimer son signalement, ses photos, ses commentaires',
-          moderateAny:
-            "Modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire",
-          sortStatuses: 'Statuts de tri : Rejeté, Doublon, Transmis, retour à Nouveau',
-          processStatuses: 'Statuts de traitement : Pris en compte, En cours de traitement, Résolu',
-          authorEmail: "Voir l'email de l'auteur d'un signalement (pour le recontacter)",
-          export: 'Exporter les données (CSV, GeoJSON)',
-          manageRoles: 'Gérer les rôles',
-          campaigns: 'Gérer les liens de campagne et voir leurs résultats',
-        },
-        flagNote:
-          '« Sur droit » : réservé aux comptes à qui un administrateur a accordé le droit « liens de campagne ».',
-        rulesNote:
-          "Un usager ne peut plus modifier la catégorie, la position ou la description de son signalement une fois qu'il n'est plus « Nouveau » ; il peut toujours commenter. Les emails ne sont jamais affichés publiquement.",
-      },
-    },
   },
   campaigns: {
     title: 'Campagnes',
@@ -719,7 +647,7 @@ export const fr = {
     howItWorks: 'Comment ça marche ?',
   },
   statusGuide: {
-    title: "Les statuts d'un signalement",
+    title: 'Statuts et rôles',
     intro:
       "Chaque signalement porte un statut, affiché sur sa page et sur la carte. Il indique où en est le problème : trié par l'association, transmis à la collectivité, en cours de traitement ou corrigé.",
     pathTitle: "Le parcours d'un signalement",
@@ -741,8 +669,58 @@ export const fr = {
       duplicate:
         "Le même problème avait déjà été signalé : ce signalement renvoie vers l'original. Il n'apparaît plus sur la carte.",
     },
+    triageNote:
+      "Un signalement « Nouveau » depuis plus de 7 jours apparaît dans l'onglet « À trier ».",
     confirmTip:
       'Vous constatez un problème déjà signalé ? Confirmez-le (+1) depuis sa page plutôt que de le signaler à nouveau : le nombre de confirmations aide à prioriser les interventions.',
+    whoTitle: 'Qui fait quoi',
+    roles: {
+      title: 'Rôles',
+      descriptions: {
+        user: "Tout compte connecté. Crée des signalements, ajoute des photos, confirme et commente. Modifie ou supprime ses propres commentaires, et son signalement tant qu'il est « Nouveau ».",
+        moderator:
+          "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
+        authority:
+          "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
+        admin: 'Cumule les droits du modérateur et de la collectivité, et attribue les rôles.',
+      },
+      campaignsFlag:
+        "En plus du rôle, un administrateur peut accorder à n'importe quel compte le droit de créer et de suivre les liens de campagne.",
+    },
+    transitions: {
+      title: 'Qui peut changer le statut',
+      moderatorTitle: "Modérateur (l'association) : le tri",
+      authorityTitle: 'Collectivité : le traitement',
+      arrowLabel: 'vers',
+      adminNote: "L'administrateur peut effectuer tous ces changements.",
+    },
+    permissions: {
+      title: 'Toutes les permissions',
+      actionColumn: 'Action',
+      anonymous: 'Visiteur',
+      allowed: 'Autorisé',
+      notAllowed: 'Non autorisé',
+      withFlag: 'Sur droit',
+      rows: {
+        view: 'Voir la carte, les signalements, les photos et les commentaires',
+        create: 'Créer un signalement, ajouter des photos',
+        confirm: 'Confirmer un signalement (+1)',
+        comment: 'Commenter',
+        editOwn: 'Modifier ou supprimer son signalement, ses photos, ses commentaires',
+        moderateAny:
+          "Modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire",
+        sortStatuses: 'Statuts de tri : Rejeté, Doublon, Transmis, retour à Nouveau',
+        processStatuses: 'Statuts de traitement : Pris en compte, En cours de traitement, Résolu',
+        authorEmail: "Voir l'email de l'auteur d'un signalement (pour le recontacter)",
+        export: 'Exporter les données (CSV, GeoJSON)',
+        manageRoles: 'Gérer les rôles',
+        campaigns: 'Gérer les liens de campagne et voir leurs résultats',
+      },
+      flagNote:
+        '« Sur droit » : réservé aux comptes à qui un administrateur a accordé le droit « liens de campagne ».',
+      rulesNote:
+        "Un usager ne peut plus modifier la catégorie, la position ou la description de son signalement une fois qu'il n'est plus « Nouveau » ; il peut toujours commenter. Les emails ne sont jamais affichés publiquement.",
+    },
   },
   welcome: {
     title: 'Bienvenue sur 101améliorations',

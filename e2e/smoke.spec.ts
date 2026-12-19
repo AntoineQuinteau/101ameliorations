@@ -102,9 +102,12 @@ test('about sheet opens the status guide', async ({ page }) => {
   await dismissInstallBanner(page)
 
   await page.getByRole('button', { name: 'À propos' }).click()
-  await page.getByRole('link', { name: "Les statuts d'un signalement" }).click()
+  await page.getByRole('link', { name: 'Statuts et rôles' }).click()
   await expect(page).toHaveURL(/\/statuts$/)
-  await expect(page.getByRole('heading', { name: "Les statuts d'un signalement" })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Statuts et rôles', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Toutes les permissions' })).toBeVisible()
+  // The staff-only line stays on /admin.
+  await expect(page.getByText(/apparaît dans l'onglet « À trier »/)).toHaveCount(0)
   await expect(
     page.getByText("Vérifié par l'association et transmis à la collectivité concernée."),
   ).toBeVisible()
