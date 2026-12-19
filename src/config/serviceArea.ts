@@ -12,7 +12,7 @@ export const SERVICE_AREA_BBOX: Bbox = {
   maxLng: 0.5,
 }
 
-/** Initial map view (spec §6.1): centre Bayonne, zoom 10 on touch devices and 11
+/** Initial map view (spec §6.1): centre Bayonne, zoom 10 on touch devices and 12
  * on desktop (fine pointer), whose larger windows would otherwise open on a mostly
  * empty overview. Deliberately not derived
  * from the service area bbox — this is the centre of where the users are, not the
@@ -20,7 +20,7 @@ export const SERVICE_AREA_BBOX: Bbox = {
  * empty field near Mont-de-Marsan. */
 export const INITIAL_MAP_CENTER: [number, number] = [43.49, -1.47]
 export const INITIAL_MAP_ZOOM = 10
-export const INITIAL_DESKTOP_MAP_ZOOM = 11
+export const INITIAL_DESKTOP_MAP_ZOOM = 12
 // 8, not 9: at 9 a typical viewport can't fit the whole service area's ~2.3° of
 // latitude, so with the map's hard pan wall the user could never zoom out to an
 // overview. Kept as a compile-time constant (static MapContainer prop, read once at
