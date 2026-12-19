@@ -87,6 +87,9 @@ create table profiles (
 
 create table reports (
   id                  uuid primary key default gen_random_uuid(),
+  -- Public short number, shown as "S45783" (see the reference rule below).
+  -- Attributed by the database, never written by a client.
+  number              bigint generated always as identity unique,
   author_id           uuid not null references profiles (id),
   location            geography(point, 4326) not null,
   category            report_category not null,
@@ -165,6 +168,8 @@ create table status_changes (
 );
 ```
 
+**Référence courte d'un signalement.** Chaque signalement a un numéro court, `reports.number`, attribué dans l'ordre de création par une séquence (les signalements antérieurs à la migration `20261219120000_report_number.sql` sont numérotés dans l'ordre de `created_at`). La séquence peut laisser des trous (création échouée, signalement supprimé) ; un numéro n'est jamais réattribué. Il est toujours affiché, exporté et partagé avec le préfixe « S » : la **référence** `S45783`. La lettre garantit qu'aucun tableur ne la lit comme un nombre. L'UUID reste la clé primaire et la clé de toutes les relations ; la référence ne sert qu'aux humains : URL (§6.3), export (§6.7), recherche admin (§6.6), affichage.
+
 Suivi des campagnes (§6.8), migration `20261009090000_campaign_links.sql` : `profiles.can_manage_campaigns` (booléen, modifiable par un `admin` seulement, comme `role`), tables `campaign_sources`, `campaign_links` (slug, source, medium, campaign, content, destination, is_active ; seuls `destination` et `is_active` sont modifiables, jamais de suppression) et `campaign_link_scans` (slug + horodatage, aucune donnée personnelle, aucun accès client). Les valeurs source/campaign/content respectent la convention `^[a-z0-9]+(-[a-z0-9]+)*$` (≤ 64), vérifiée en base par `is_campaign_token()`. Création par la RPC `create_campaign_link()` ; résolution publique par `resolve_campaign_link(slug, count)`. Migration `20261013090000_campaign_source_creation.sql` : `campaign_sources.label` (libellé saisi, null pour les émetteurs historiques dont le libellé reste dans `fr.ts`), clés réservées `direct` et `referral` (refusées par contrainte : ce sont les sources synthétiques de l'attribution) et RPC `create_campaign_source(label)`, seul chemin d'écriture, qui normalise la clé à partir du libellé et renvoie l'émetteur existant si la clé est déjà prise (libellé inchangé). La clé d'un émetteur utilisé par un lien est définitive (`guard_campaign_links`) ; seul le libellé peut être corrigé, par migration. Migration `20261020090000_campaign_medium_unspecified.sql` : valeur `unspecified` (« Non précisé ») ajoutée en tête de la liste fermée des supports, valeur par défaut du formulaire ; un lien porte donc toujours un `utm_medium`.
 
 Triggers et fonctions :
@@ -177,7 +182,7 @@ Triggers et fonctions :
 - `enforce_rate_limit()` : max 250 signalements / 24 h et 50 commentaires / 24 h par utilisateur.
 - `enforce_photo_limit()` : max 12 photos par signalement.
 - `set_report_admin_area()` : à chaque création ou changement de position, renseigne `insee_code`, `commune_name`, `epci_siren` et `epci_name` d'après la table `communes` (commune qui contient le point, sinon la plus proche à moins de ~100 m, pour absorber la simplification des contours et le trait de côte ; sinon `null`). Sur toute autre modification, ces colonnes sont restaurées : aucune valeur envoyée par un client n'est conservée. Elles sont figées au moment du signalement (une fusion de communes ultérieure ne réécrit pas l'historique) ; `refresh_report_admin_areas()` les recalcule à la demande (appelée par la migration qui charge un nouveau millésime de `communes`).
-- Vue publique `reports_public` exposant `author_display_name` sans jamais joindre l'email.
+- Vue publique `reports_public` exposant `author_display_name` sans jamais joindre l'email, ainsi que `number` et `duplicate_of_number` (numéro de l'original d'un doublon, `null` s'il n'est pas lisible).
 - RPC `reports_nearby(lat, lng, radius_m)` : signalements actifs (hors `rejected`/`duplicate`/`resolved` depuis > 30 j) dans un rayon, pour la détection de doublons.
 - RPC `reports_in_bbox(min_lat, min_lng, max_lat, max_lng, filters)` pour la carte.
 
@@ -205,15 +210,15 @@ Anti-abus :
 
 Une seule application responsive. Routes :
 
-| Route        | Contenu                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| `/`          | Carte plein écran + liste (panneau latéral sur desktop, feuille glissante sur mobile)            |
-| `/k/:id`     | Détail d'un signalement (page ; modale par-dessus la carte depuis la carte sur ordinateur, §6.3) |
-| `/new`       | Création (feuille/modale par-dessus la carte)                                                    |
-| `/login`     | Saisie email → saisie du code OTP                                                                |
-| `/me`        | Mes signalements, mon pseudo                                                                     |
-| `/admin`     | Modération et traitement (rôles ≥ moderator)                                                     |
-| `/campaigns` | Liens de campagne et leurs résultats (droit `can_manage_campaigns`, §6.8)                        |
+| Route        | Contenu                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `/`          | Carte plein écran + liste (panneau latéral sur desktop, feuille glissante sur mobile)                           |
+| `/s:numéro`  | Détail d'un signalement, ex. `/s45783` (page ; modale par-dessus la carte depuis la carte sur ordinateur, §6.3) |
+| `/new`       | Création (feuille/modale par-dessus la carte)                                                                   |
+| `/login`     | Saisie email → saisie du code OTP                                                                               |
+| `/me`        | Mes signalements, mon pseudo                                                                                    |
+| `/admin`     | Modération et traitement (rôles ≥ moderator)                                                                    |
+| `/campaigns` | Liens de campagne et leurs résultats (droit `can_manage_campaigns`, §6.8)                                       |
 
 Les pages secondaires (détail, connexion, `/me`, `/admin`, `/campaigns`, export, mentions légales, confidentialité, 404) portent un lien « Retour » : il revient à la page précédente de l'app quand il y en a une, sinon (première page de l'onglet, ex. lien direct, y compris quand il a été redirigé vers `/login`) à la carte. Le détail ouvert en modale (§6.3) porte à la place un bouton de fermeture.
 
@@ -224,7 +229,7 @@ Les pages secondaires (détail, connexion, `/me`, `/admin`, `/campaigns`, export
 - Marqueurs colorés par importance, icône par catégorie, style atténué pour `resolved`. Clustering (`leaflet.markercluster`) resserré (rayon 40 px, désactivé à partir du zoom 16) : les marqueurs ne se regroupent que s'ils se chevaucheraient.
 - Chargement des signalements par bbox à chaque déplacement (debounce 300 ms), via `reports_in_bbox`.
 - Filtres (panneau latéral desktop / feuille mobile) : catégorie (multi), importance (multi), statut (multi, parmi les statuts que la carte affiche : `new`, `acknowledged`, `in_progress`, `resolved`), période (7, 30 ou 90 derniers jours, fenêtre glissante). Dans chaque groupe, aucune sélection = tout afficher (c'est le défaut) ; sélectionner une ou plusieurs valeurs restreint la carte à celles-ci. Les signalements `rejected`/`duplicate` ne sont jamais sur la carte et les `resolved` en disparaissent après 90 jours — tous restent présents dans l'export. Les filtres s'appliquent en direct, avec le nombre de signalements de la zone visible ; « Réinitialiser » n'est actif que si un filtre l'est (sur mobile, en pied de feuille à côté du bouton principal « Voir les N signalements »). Quand les filtres masquent tous les signalements de la zone visible, la carte l'indique avec un bouton « Réinitialiser ». Tri : plus récent, plus confirmé. Case « uniquement la zone visible ». Filtres reflétés dans l'URL (partageables).
-- **Modale de première visite**, affichée uniquement sur la carte (`/`, jamais sur `/k/:id` — y compris quand le détail est ouvert en modale par-dessus la carte —, `/login`, `/new` ni les pages légales) à un visiteur non connecté qui ne l'a pas encore vue. Contenu court : à quoi sert le site ; comment signaler (« Signaler là où je suis », appui long sur mobile ou clic sur ordinateur puis « Signaler ici ») ; pour envoyer un signalement il faut un compte, créé avec une adresse email et un code reçu par email, sans mot de passe ; pourquoi, en une ligne (crédibilité et responsabilité des signalements, possibilité d'être recontacté pour un complément d'information — l'email n'est jamais affiché publiquement, cf. §2). Deux actions : « Voir la carte » (principale) et un lien vers `/login`. Pas de case à cocher : toute fermeture (bouton, lien, Échap, clic sur le fond) mémorise « vu » en `localStorage` (accès protégé, la page fonctionne sans). Un utilisateur déjà connecté ne la voit pas. Elle ne s'empile pas avec le bandeau d'installation (§7), retenu tant qu'elle est ouverte ou attendue. Rouvrable depuis la feuille « À propos » (« Comment ça marche ? »).
+- **Modale de première visite**, affichée uniquement sur la carte (`/`, jamais sur `/s:numéro` — y compris quand le détail est ouvert en modale par-dessus la carte —, `/login`, `/new` ni les pages légales) à un visiteur non connecté qui ne l'a pas encore vue. Contenu court : à quoi sert le site ; comment signaler (« Signaler là où je suis », appui long sur mobile ou clic sur ordinateur puis « Signaler ici ») ; pour envoyer un signalement il faut un compte, créé avec une adresse email et un code reçu par email, sans mot de passe ; pourquoi, en une ligne (crédibilité et responsabilité des signalements, possibilité d'être recontacté pour un complément d'information — l'email n'est jamais affiché publiquement, cf. §2). Deux actions : « Voir la carte » (principale) et un lien vers `/login`. Pas de case à cocher : toute fermeture (bouton, lien, Échap, clic sur le fond) mémorise « vu » en `localStorage` (accès protégé, la page fonctionne sans). Un utilisateur déjà connecté ne la voit pas. Elle ne s'empile pas avec le bandeau d'installation (§7), retenu tant qu'elle est ouverte ou attendue. Rouvrable depuis la feuille « À propos » (« Comment ça marche ? »).
 - Mobile : bouton flottant **« Signaler ici »** (utilise la géoloc) + tap long sur la carte pour signaler à un point précis. Desktop : clic sur la carte → pin → « Signaler ici ».
 - Contrôles flottants façon maps.me, communs à la carte et à la création (§6.2) : bouton de type de carte (icône calques) en haut à gauche, filtres (icône entonnoir, avec pastille si des filtres sont actifs) juste en dessous, « À propos » (icône ⓘ) juste en dessous du bouton de filtres, profil (icône silhouette) en haut à droite, compteur total des signalements en haut au centre (pastille non cliquable, le nombre mis en avant en gros sur une pastille de couleur, suivi de « signalements ! » ; au-delà de 1 000, nombre abrégé « 1,7k » ; tous statuts sauf `rejected` et `duplicate`, résolus compris quelle que soit leur ancienneté, indépendant de la vue et des filtres), zoom (+/−) et « Ma position » (icône cible, géoloc — sur tous les appareils, pas seulement mobile) en colonne à droite. Le bouton « À propos » ouvre une feuille qui regroupe la réouverture de la modale de première visite (« Comment ça marche ? ») et les liens secondaires : export des données (§6.7), mentions légales et politique de confidentialité — ils ne sont plus affichés en permanence au bas de la carte. Pour les rôles `moderator`, `authority` et `admin`, un bouton « Administration » (icône bouclier) s'ajoute sous le bouton profil, avec en pastille le nombre de signalements « à trier » (§6.6) ; affiché sur tous les appareils, sauf quand la fenêtre fait moins de 400 px de haut (téléphone en paysage), où la colonne zoom/position le recouvrirait — le lien de `/me` reste alors disponible.
 
@@ -243,14 +248,17 @@ Hors zone de service : message clair et blocage avant le formulaire. Un pin qui 
 
 Hors v1 : file d'attente hors-ligne des signalements (Background Sync) — voir §7 et §10 ; le brouillon local ci-dessus ne couvre que la perte accidentelle de saisie, pas l'envoi sans réseau.
 
-### 6.3 Détail (`/k/:id`)
+### 6.3 Détail (`/s:numéro`)
+
+- **URL** : `/s` suivi du numéro, ex. `/s45783` : c'est la référence (§4) en minuscule. `/S45783` redirige vers `/s45783`, et l'ancienne URL `/k/:id` (UUID, liens partagés avant l'introduction des références) redirige vers `/s:numéro` — redirections 301 par le Worker, et côté app pour une navigation interne. Un numéro inconnu (ou non visible) affiche « Signalement introuvable ». Aucune autre route ne commence par `s` suivi d'un chiffre.
+- La référence (`S45783`) est affichée sur le détail, avec un bouton pour la copier.
 
 - Carte réduite, commune du signalement sous la carte (si le point est dans une commune connue, cf. `commune_name` §4), photos (galerie), catégorie, importance, statut avec date, auteur (pseudo), compteur de confirmations, bouton « Je confirme » (toggle, désactivé pour l'auteur), proposition de solution si renseignée.
 - Historique des statuts en frise verticale : la création du signalement, puis une étape par changement (nouveau statut, date, acteur, note éventuelle — ex. « CAPB — intervention programmée semaine 38 ») ; sur écran large, les commentaires et leur formulaire passent dans une colonne à droite.
 - Commentaires chronologiques, formulaire pour les connectés. Édition/suppression de ses propres commentaires.
 - Actions contextuelles selon rôle : Modifier / Supprimer (auteur si `new`, moderator, admin) ; Changer le statut (authority, moderator selon §3) avec note ; Masquer un commentaire (moderator, admin).
 - Bouton de partage (Web Share API, fallback copie de lien). Balises Open Graph pour l'aperçu.
-- **Ouverture en modale (ordinateur)** : sur un appareil à pointeur fin, un clic sur un marqueur de la carte ouvre le détail dans une modale par-dessus la carte, qui reste montée (position, zoom et filtres conservés). L'URL est `/k/:id`, identique à celle de la page : elle reste partageable et atteignable directement. La modale se ferme par une croix, Échap, un clic sur le fond ou le bouton Précédent du navigateur, et revient à `/`. Échap ne ferme qu'une couche à la fois (visionneuse photo, puis modale). Dans tous les autres cas (lien direct ou partagé, nouvel onglet, mobile, accès depuis `/me`, `/admin` ou `/new`), c'est la page complète. Un rechargement avec la modale ouverte la rouvre, sur la carte en vue initiale.
+- **Ouverture en modale (ordinateur)** : sur un appareil à pointeur fin, un clic sur un marqueur de la carte ouvre le détail dans une modale par-dessus la carte, qui reste montée (position, zoom et filtres conservés). L'URL est `/s:numéro`, identique à celle de la page : elle reste partageable et atteignable directement. La modale se ferme par une croix, Échap, un clic sur le fond ou le bouton Précédent du navigateur, et revient à `/`. Échap ne ferme qu'une couche à la fois (visionneuse photo, puis modale). Dans tous les autres cas (lien direct ou partagé, nouvel onglet, mobile, accès depuis `/me`, `/admin` ou `/new`), c'est la page complète. Un rechargement avec la modale ouverte la rouvre, sur la carte en vue initiale.
 
 ### 6.4 Connexion (`/login`)
 
@@ -267,7 +275,7 @@ Liste de mes signalements avec statut, mes confirmations, modification du pseudo
 
 Points d'entrée (rôles ≥ moderator uniquement, jamais affichés aux autres) : un lien « Accéder à l'administration » dans `/me`, et le bouton bouclier de la carte (§6.1), sur tous les appareils. Masquer un lien n'est que cosmétique : la garde de route et la RLS font foi. Mise en page : sous 768 px, la table des signalements devient une liste de cartes et les filtres passent sur deux colonnes ; à partir de 768 px, table et filtres en ligne.
 
-- Table paginée de tous les signalements avec filtres (statut, catégorie, période, zone), tri, recherche texte. Le tri porte sur la date de création, les confirmations ou les commentaires (par défaut : plus récents d'abord), s'applique côté serveur avec un départage stable pour que la pagination reste cohérente, et se reflète dans l'URL comme les filtres ; « Réinitialiser » le remet au défaut. Les en-têtes de colonnes sont des boutons (`aria-sort`) ; sous 768 px, une liste déroulante « Trier par » les remplace. Pastille « Solution proposée » sur les signalements qui en ont une.
+- Table paginée de tous les signalements avec filtres (statut, catégorie, période, zone), tri, recherche texte. Chaque ligne affiche la référence (§4). Une recherche de la forme `S45783`, `s45783` ou `45783` trouve aussi le signalement de ce numéro (en plus des titres qui contiennent le texte). Le tri porte sur la date de création, les confirmations ou les commentaires (par défaut : plus récents d'abord), s'applique côté serveur avec un départage stable pour que la pagination reste cohérente, et se reflète dans l'URL comme les filtres ; « Réinitialiser » le remet au défaut. Les en-têtes de colonnes sont des boutons (`aria-sort`) ; sous 768 px, une liste déroulante « Trier par » les remplace. Pastille « Solution proposée » sur les signalements qui en ont une.
 - Actions par lot : changer le statut, marquer doublon (sélection de l'original), supprimer.
 - File « à trier » : signalements `new` de plus de 7 jours.
 - `admin` uniquement : gestion des rôles (rechercher un profil par email via RPC security definer, changer le rôle, renseigner `organization`).
@@ -284,7 +292,7 @@ Gestion : page `/campaigns`, réservée à `can_manage_campaigns` (et aux `admin
 
 ### 6.7 Export
 
-Page ou lien `/export` : CSV et GeoJSON (signalements + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit.
+Page ou lien `/export` : CSV et GeoJSON (signalements — la référence `S45783` en première colonne, `ref`, et celle de l'original d'un doublon, `duplicate_of_ref`, en plus des UUID — + localisation administrative — code INSEE, commune, SIREN et nom de l'intercommunalité — + statut + compteurs, sans données personnelles), générés côté client depuis une RPC paginée, ou via une Edge Function si le volume l'exige. Public. Accessible depuis la feuille « À propos » de la carte (§6.1) et, sur desktop uniquement, depuis le bas du panneau de filtres (« Télécharger toutes les données » : l'export ignore les filtres de la carte). La feuille de filtres mobile ne porte pas ce lien : « À propos » y suffit.
 
 ## 7. PWA
 
