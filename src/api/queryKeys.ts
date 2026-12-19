@@ -41,6 +41,7 @@ export const adminReportKeys = {
     [...adminReportKeys.all, 'list', filtersKey, sortKey, page] as const,
   triage: () => [...adminReportKeys.all, 'triage'] as const,
   triageCount: () => [...adminReportKeys.all, 'triageCount'] as const,
+  communes: () => [...adminReportKeys.all, 'communes'] as const,
 }
 
 export const settingsKeys = {

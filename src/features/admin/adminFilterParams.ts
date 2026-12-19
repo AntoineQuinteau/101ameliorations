@@ -75,6 +75,8 @@ export function adminSortOrder({ sort, direction }: AdminSort): [string, boolean
 export interface AdminTableParams {
   status: ReportStatus | null
   category: ReportCategory | null
+  /** INSEE code of the commune, or null for any commune. */
+  inseeCode: string | null
   period: Period
   searchText: string
   sort: AdminSortKey
@@ -87,6 +89,7 @@ export interface AdminTableParams {
 export const defaultAdminTableParams: AdminTableParams = {
   status: null,
   category: null,
+  inseeCode: null,
   period: 'any',
   searchText: '',
   sort: defaultAdminSort.sort,
@@ -96,6 +99,10 @@ export const defaultAdminTableParams: AdminTableParams = {
 
 const STATUS_PARAM = 'status'
 const CATEGORY_PARAM = 'category'
+const COMMUNE_PARAM = 'commune'
+// INSEE code shape (same check as the communes table's): anything else in
+// `?commune=` is ignored rather than sent to the server.
+const INSEE_CODE_PATTERN = /^([0-9]{2}|2[AB])[0-9]{3}$/
 const PERIOD_PARAM = 'period'
 const SEARCH_PARAM = 'q'
 const SORT_PARAM = 'sort'
@@ -113,6 +120,8 @@ export function adminParamsFromSearchParams(params: URLSearchParams): AdminTable
   const status = rawStatus ? reportStatusSchema.safeParse(rawStatus) : null
   const rawCategory = params.get(CATEGORY_PARAM)
   const category = rawCategory ? reportCategorySchema.safeParse(rawCategory) : null
+  const rawCommune = params.get(COMMUNE_PARAM)
+  const inseeCode = rawCommune && INSEE_CODE_PATTERN.test(rawCommune) ? rawCommune : null
   const rawPeriod = params.get(PERIOD_PARAM)
   const period = rawPeriod && PERIODS.includes(rawPeriod as Period) ? (rawPeriod as Period) : null
   // Each of sort/dir falls back to its default on its own: an unknown
@@ -132,6 +141,7 @@ export function adminParamsFromSearchParams(params: URLSearchParams): AdminTable
   return {
     status: status?.success ? status.data : defaultAdminTableParams.status,
     category: category?.success ? category.data : defaultAdminTableParams.category,
+    inseeCode: inseeCode ?? defaultAdminTableParams.inseeCode,
     period: period ?? defaultAdminTableParams.period,
     searchText: params.get(SEARCH_PARAM) ?? defaultAdminTableParams.searchText,
     sort: sort ?? defaultAdminTableParams.sort,
@@ -160,6 +170,7 @@ export function adminParamsToSearchParams(
 
   setOrDelete(next, STATUS_PARAM, params.status)
   setOrDelete(next, CATEGORY_PARAM, params.category)
+  setOrDelete(next, COMMUNE_PARAM, params.inseeCode)
   setOrDelete(
     next,
     PERIOD_PARAM,
@@ -185,10 +196,10 @@ function setOrDelete(params: URLSearchParams, key: string, value: string | null)
   }
 }
 
-export type AdminTab = 'reports' | 'triage' | 'roles'
+export type AdminTab = 'reports' | 'triage' | 'roles' | 'help'
 
 const TAB_PARAM = 'tab'
-const ADMIN_TABS: AdminTab[] = ['reports', 'triage', 'roles']
+const ADMIN_TABS: AdminTab[] = ['reports', 'triage', 'roles', 'help']
 
 /** Reads the active `/admin` tab from the URL, falling back to `reports`
  * for anything absent or unrecognised. Does not on its own account for

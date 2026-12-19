@@ -57,6 +57,39 @@ test.describe('admin', () => {
     await expect(page.getByRole('button', { name: 'Rôles' })).toHaveCount(0)
   })
 
+  test('the commune filter narrows the listing and is kept in the URL', async ({ page }) => {
+    await page.goto('/login')
+    await loginAs(page, staffEmail('moderator'))
+    await page.goto('/admin')
+
+    const select = page.getByLabel('Commune')
+    // The seed's reports are located: at least one commune besides "any".
+    await expect.poll(async () => select.locator('option').count()).toBeGreaterThan(1)
+    const option = select.locator('option').nth(1)
+    const value = await option.getAttribute('value')
+    const label = (await option.innerText()).replace(/ \(\d+\)$/, '')
+    await select.selectOption(value!)
+    await expect(page).toHaveURL(new RegExp(`commune=${value}`))
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+
+    // Every report listed is in that commune: its detail page says so.
+    await page.locator('a[href^="/k/"]:visible').first().click()
+    await expect(page.getByText(`Commune : ${label}`)).toBeVisible()
+  })
+
+  for (const role of ['moderator', 'authority'] as const) {
+    test(`${role} sees the help tab on roles and statuses`, async ({ page }) => {
+      await page.goto('/login')
+      await loginAs(page, staffEmail(role))
+      await page.goto('/admin')
+
+      await page.getByRole('button', { name: 'Aide', exact: true }).click()
+      await expect(page).toHaveURL(/tab=help/)
+      await expect(page.getByRole('heading', { name: "Statuts d'un signalement" })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Qui peut faire quoi' })).toBeVisible()
+    })
+  }
+
   // Both entry points are offered to staff on every device; the route itself
   // is guarded by RequireRole and RLS.
   for (const role of ['admin', 'moderator', 'authority'] as const) {
@@ -90,7 +123,7 @@ test.describe('admin', () => {
 
     // Each tab is measured once its content is there, not while its spinner
     // (role="status") is: an empty panel can't overflow.
-    for (const tab of ['À trier', 'Rôles']) {
+    for (const tab of ['À trier', 'Rôles', 'Aide']) {
       await page.getByRole('button', { name: tab, exact: true }).click()
       await expect(page.getByRole('status')).toHaveCount(0)
       expect(await hasHorizontalScroll()).toBe(false)

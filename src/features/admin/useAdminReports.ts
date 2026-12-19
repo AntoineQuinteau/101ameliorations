@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   fetchAdminReports,
+  fetchReportCommunes,
   fetchTriageCount,
   fetchTriageQueue,
   type AdminReportFilters,
@@ -20,6 +21,16 @@ export function useAdminReports(filters: AdminReportFilters, sort: AdminSort, pa
     // Keeps the table mounted while a new sort/filter/page loads, so a
     // header activated from the keyboard keeps its focus.
     placeholderData: keepPreviousData,
+  })
+}
+
+/** The communes that have reports, for the table's commune filter. Kept
+ * under `adminReportKeys.all` with no stale time of its own: the list only
+ * changes when a report lands in a new commune. */
+export function useReportCommunes() {
+  return useQuery({
+    queryKey: adminReportKeys.communes(),
+    queryFn: fetchReportCommunes,
   })
 }
 

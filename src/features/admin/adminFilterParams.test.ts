@@ -83,6 +83,7 @@ describe('adminParamsFromSearchParams', () => {
     const original: AdminTableParams = {
       status: 'new',
       category: 'category_2',
+      inseeCode: '64102',
       period: '30',
       searchText: 'nid de poule',
       sort: 'comments',
@@ -96,6 +97,22 @@ describe('adminParamsFromSearchParams', () => {
   it('falls back to defaults for unknown status/category/period', () => {
     const params = new URLSearchParams('status=bogus&category=inconnue&period=42')
     expect(adminParamsFromSearchParams(params)).toEqual(defaultAdminTableParams)
+  })
+
+  it('reads a commune INSEE code, including Corsica codes', () => {
+    expect(adminParamsFromSearchParams(new URLSearchParams('commune=64102')).inseeCode).toBe(
+      '64102',
+    )
+    expect(adminParamsFromSearchParams(new URLSearchParams('commune=2A004')).inseeCode).toBe(
+      '2A004',
+    )
+  })
+
+  it('ignores a commune value that is not an INSEE code', () => {
+    for (const raw of ['Bayonne', '6410', '641020', '64%'])
+      expect(adminParamsFromSearchParams(new URLSearchParams({ commune: raw })).inseeCode).toBe(
+        null,
+      )
   })
 
   it('falls back to the default sort for an unknown column or direction', () => {
