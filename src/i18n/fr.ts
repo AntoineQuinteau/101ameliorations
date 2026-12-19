@@ -1,5 +1,11 @@
 // All user-facing strings live here (see CLAUDE.md). Never hardcode French in components.
 
+// French thousands grouping ("1 234"), for counts shown large enough to need it.
+const countFormat = new Intl.NumberFormat('fr-FR')
+function formatCount(count: number): string {
+  return countFormat.format(count)
+}
+
 export const fr = {
   app: {
     name: '101améliorations',
@@ -69,6 +75,16 @@ export const fr = {
         : count === 1
           ? '1 confirmation'
           : `${count} confirmations`,
+    // Total counter at the top of the map (spec §6.1). The short form is used
+    // on narrow phones, where the full one would run into the side buttons.
+    totalKlashes: (count: number) =>
+      count === 0
+        ? 'Aucun klash signalé'
+        : count === 1
+          ? '1 klash signalé'
+          : `${formatCount(count)} klashs signalés`,
+    totalKlashesShort: (count: number) =>
+      count <= 1 ? `${count} klash` : `${formatCount(count)} klashs`,
     reportHere: 'Signaler ici',
     reportWhereIAm: 'Signaler là où je suis',
     draftInProgress: 'Déclaration en cours — reprendre',

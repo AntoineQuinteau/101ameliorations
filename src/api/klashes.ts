@@ -16,6 +16,18 @@ export async function fetchKlashesInBbox(bbox: Bbox): Promise<Klash[]> {
   return data.map(klashFromRow)
 }
 
+/** Total number of klashs ever reported across the whole service area, for the
+ * map's counter (spec §6.1): every status but rejected and duplicate, resolved
+ * ones included whatever their age. A head-only exact count — no rows travel. */
+export async function fetchTotalKlashCount(): Promise<number> {
+  const { count, error } = await supabase
+    .from('klashes')
+    .select('id', { count: 'exact', head: true })
+    .not('status', 'in', '(rejected,duplicate)')
+  if (error) throw error
+  return count ?? 0
+}
+
 /** A single klash for the detail page, or `null` if it doesn't exist (or isn't visible
  * to the current viewer under RLS). */
 export async function fetchKlashById(id: string): Promise<Klash | null> {

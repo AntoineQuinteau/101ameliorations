@@ -6,6 +6,7 @@ import type L from 'leaflet'
 import { AboutSheet } from './AboutSheet'
 import { AdminShortcut } from './AdminShortcut'
 import { AuthBadge } from './AuthBadge'
+import { TotalKlashCounter } from './TotalKlashCounter'
 import { BboxWatcher } from './BboxWatcher'
 import { ClusteredKlashMarkers } from './ClusteredKlashMarkers'
 import { DesktopFiltersCard } from './DesktopFiltersCard'
@@ -329,6 +330,8 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
 
       <AuthBadge />
 
+      {showFloatingControls && <TotalKlashCounter />}
+
       {showFloatingControls && <AdminShortcut />}
 
       {showFloatingControls && <MapLayerToggle layer={layer} onChange={setLayer} />}
@@ -399,8 +402,9 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
         />
       )}
 
+      {/* Under the total counter (top-3, 44px tall), not on top of it. */}
       {isFetching && !isError && (
-        <div className="absolute top-3 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs text-neutral-600 shadow">
+        <div className="absolute top-16 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs text-neutral-600 shadow">
           {fr.common.loading}
         </div>
       )}
