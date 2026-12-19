@@ -636,7 +636,11 @@ export const fr = {
   welcome: {
     title: 'Bienvenue sur 101améliorations',
     purpose:
-      "Ce site recense les problèmes d'aménagement cyclable au Pays basque et dans le sud des Landes, pour les faire corriger.",
+      "Cette application permet aux usagers de signaler les problèmes d'aménagement cyclable au Pays basque et dans le sud des Landes. Les signalements sont transmis aux communes concernées pour que les défauts soient corrigés.",
+    // Rendered as "{initiativeLead} <a>{initiativeAssociation}</a>." with a
+    // link to the association's site.
+    initiativeLead: 'Une initiative portée par l’association',
+    initiativeAssociation: "Atelier Vélo Txirrind'Ola",
     howToReportTitle: 'Comment signaler',
     // Takes the on-screen button labels (fr.map.*) so a rename follows.
     howToReport: (whereIAmLabel: string, hereLabel: string) =>

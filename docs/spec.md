@@ -219,7 +219,7 @@ Les pages secondaires (détail, connexion, `/me`, `/admin`, `/campaigns`, export
 
 ### 6.1 Carte (`/`)
 
-- Leaflet (react-leaflet), tuiles MapTiler (style « Streets » ou « Outdoor », clé restreinte aux domaines de l'app). Vue initiale : centre Bayonne (43.49, -1.47), zoom 10 (11 sur ordinateur, appareil à pointeur fin), zoom minimum 8 (pour que la zone de service élargie tienne dans un viewport), zoom maximum 20 en plan et 22 en vue satellite (zoom natif de chaque tuileset), contrainte aux bounds de la zone de service.
+- Leaflet (react-leaflet), tuiles MapTiler (style « Streets » ou « Outdoor », clé restreinte aux domaines de l'app). Vue initiale : centre Bayonne (43.49, -1.47), zoom 10 (12 sur ordinateur, appareil à pointeur fin), zoom minimum 8 (pour que la zone de service élargie tienne dans un viewport), zoom maximum 20 en plan et 22 en vue satellite (zoom natif de chaque tuileset), contrainte aux bounds de la zone de service.
 - Couche satellite en alternative au plan (tuiles MapTiler `satellite-v2`), bascule directe via un bouton flottant icône (pas de modale de choix — un tap suffit pour deux couches), dernier choix mémorisé en local sur l'appareil.
 - Marqueurs colorés par importance, icône par catégorie, style atténué pour `resolved`. Clustering (`leaflet.markercluster`) resserré (rayon 40 px, désactivé à partir du zoom 16) : les marqueurs ne se regroupent que s'ils se chevaucheraient.
 - Chargement des signalements par bbox à chaque déplacement (debounce 300 ms), via `reports_in_bbox`.

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { Modal } from '../../components/Modal'
 import { fr } from '../../i18n/fr'
 
+const ASSOCIATION_URL = 'https://txirrindola.org/'
+
 /** First-visit welcome dialog (spec §6.1): what the site is for, how to report,
  * and why reporting needs an email account. A `Modal`, like `CancelDraftSheet` /
  * `PhotoSourceSheet`.
@@ -43,7 +45,18 @@ export function WelcomeDialog({
       >
         {t.title}
       </h2>
-      <p className="text-sm text-neutral-700">{t.purpose}</p>
+      <p className="text-sm text-neutral-700">
+        {t.purpose} {t.initiativeLead}{' '}
+        <a
+          href={ASSOCIATION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-teal-700 underline hover:text-teal-800"
+        >
+          {t.initiativeAssociation}
+        </a>
+        .
+      </p>
 
       <section>
         <h3 className="text-sm font-semibold text-neutral-900">{t.howToReportTitle}</h3>
