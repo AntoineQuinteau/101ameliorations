@@ -8,7 +8,7 @@
 
 ## 2026-12-19 — Référence courte des signalements (`S45783`, URL `/s45783`)
 
-Hors plan de construction. Migration `20261219120000_report_number.sql` : colonne
+Hors plan de construction. Migration `20261219130000_report_number.sql` : colonne
 `reports.number` (identité `generated always`, unique), remplie pour l'existant dans
 l'ordre de `created_at` sans toucher `updated_at` (triggers désactivés le temps du
 `update`), protégée contre `set number = default` par `guard_report_system_columns`, et

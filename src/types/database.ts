@@ -996,7 +996,14 @@ export type Database = {
         | 'category_7'
         | 'category_8'
       report_importance: 'low' | 'medium' | 'high'
-      report_status: 'new' | 'acknowledged' | 'in_progress' | 'resolved' | 'rejected' | 'duplicate'
+      report_status:
+        | 'new'
+        | 'transmitted'
+        | 'acknowledged'
+        | 'in_progress'
+        | 'resolved'
+        | 'rejected'
+        | 'duplicate'
       user_role: 'user' | 'moderator' | 'authority' | 'admin'
     }
     CompositeTypes: {
@@ -1124,7 +1131,15 @@ export const Constants = {
         'category_8',
       ],
       report_importance: ['low', 'medium', 'high'],
-      report_status: ['new', 'acknowledged', 'in_progress', 'resolved', 'rejected', 'duplicate'],
+      report_status: [
+        'new',
+        'transmitted',
+        'acknowledged',
+        'in_progress',
+        'resolved',
+        'rejected',
+        'duplicate',
+      ],
       user_role: ['user', 'moderator', 'authority', 'admin'],
     },
   },

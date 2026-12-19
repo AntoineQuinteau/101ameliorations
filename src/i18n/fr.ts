@@ -57,6 +57,7 @@ export const fr = {
   },
   status: {
     new: 'Nouveau',
+    transmitted: 'Transmis',
     acknowledged: 'Pris en compte',
     in_progress: 'En cours de traitement',
     resolved: 'Résolu',
@@ -667,6 +668,29 @@ export const fr = {
     downloadGeoJson: 'Télécharger en GeoJSON',
     preparing: (loaded: number) => `Préparation de l'export… (${loaded} signalements)`,
     error: "Impossible de générer l'export.",
+    // CSV header row, one entry per column of src/utils/csv.ts.
+    csvColumns: {
+      ref: 'Référence',
+      id: 'Identifiant',
+      lat: 'Latitude',
+      lng: 'Longitude',
+      inseeCode: 'Code INSEE',
+      communeName: 'Commune',
+      epciSiren: 'SIREN intercommunalité',
+      epciName: 'Intercommunalité',
+      category: 'Catégorie',
+      importance: 'Importance',
+      status: 'Statut',
+      title: 'Titre',
+      description: 'Description',
+      duplicateOf: 'Doublon de',
+      duplicateOfRef: 'Doublon de (référence)',
+      confirmationsCount: 'Confirmations',
+      commentsCount: 'Commentaires',
+      createdAt: 'Créé le',
+      updatedAt: 'Modifié le',
+      resolvedAt: 'Résolu le',
+    },
   },
   legal: {
     notice: {
