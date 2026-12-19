@@ -2,7 +2,7 @@ import type { UserRole } from '../types/profile'
 import type { ReportStatus } from '../types/report'
 
 // Pure mirror of `can_change_report_status()` (supabase/migrations/
-// 20261219110100_report_status_transmitted_transitions.sql) — the spec §3 graph. Kept as a plain
+// 20261219120000_report_status_untransmit.sql) — the spec §3 graph. Kept as a plain
 // module (no React) so it's unit-testable the way the rest of this repo
 // tests logic (see src/features/newReport/submitGuard.ts), and so the UI
 // never offers a transition the database would refuse. The database is
@@ -15,6 +15,7 @@ const MODERATOR_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [
   ['new', 'transmitted'],
   ['rejected', 'new'],
   ['duplicate', 'new'],
+  ['transmitted', 'new'],
 ]
 
 const AUTHORITY_ARROWS: ReadonlyArray<readonly [ReportStatus, ReportStatus]> = [

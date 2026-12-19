@@ -67,7 +67,7 @@ describe('allowedNextStatuses', () => {
     expect(allowedNextStatuses('moderator', 'new')).toContain('transmitted')
     expect(allowedNextStatuses('authority', 'new')).not.toContain('transmitted')
     expect(allowedNextStatuses('authority', 'transmitted')).toEqual(['acknowledged'])
-    expect(allowedNextStatuses('moderator', 'transmitted')).toEqual([])
+    expect(allowedNextStatuses('moderator', 'transmitted')).toEqual(['new'])
   })
 
   it('is empty for a plain user regardless of status', () => {
@@ -98,7 +98,7 @@ describe('UI mirror of can_change_report_status()', () => {
   )
 
   it('reads the matrix from the database test', () => {
-    expect(allowed.size).toBe(20)
+    expect(allowed.size).toBe(22)
   })
 
   const cases = Constants.public.Enums.user_role.flatMap((role) =>

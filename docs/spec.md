@@ -49,7 +49,7 @@ new ──(moderator)──> rejected | duplicate
 new ──(moderator)──> transmitted ──(authority)──> acknowledged
 new ──(authority)──> acknowledged ──> in_progress ──> resolved
 resolved ──(authority)──> in_progress   (réouverture)
-rejected | duplicate ──(moderator)──> new   (erreur de tri)
+rejected | duplicate | transmitted ──(moderator)──> new   (erreur de tri)
 ```
 
 Un signalement `duplicate` référence l'original (`duplicate_of`) ; l'app affiche « voir le signalement original ».
