@@ -1010,6 +1010,7 @@ export type Database = {
         | 'acknowledged'
         | 'in_progress'
         | 'resolved'
+        | 'validated'
         | 'rejected'
         | 'duplicate'
       user_role: 'user' | 'moderator' | 'authority' | 'admin'
@@ -1145,6 +1146,7 @@ export const Constants = {
         'acknowledged',
         'in_progress',
         'resolved',
+        'validated',
         'rejected',
         'duplicate',
       ],
