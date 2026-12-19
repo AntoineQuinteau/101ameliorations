@@ -128,6 +128,10 @@ test('staff admin shortcut is not offered to a signed-out visitor', async ({ pag
 test('clicking the map with the About sheet open only closes it', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a long press, not a click, picks a point on touch devices')
 
+  // No report on the map: a marker or cluster that happens to sit under the
+  // clicked point (any report near the centre, seeded or left by another
+  // spec) would take the click and open its own detail instead.
+  await page.route('**/rest/v1/rpc/reports_in_bbox*', (route) => route.fulfill({ json: [] }))
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -156,11 +160,11 @@ test('the hover preview does not take the pointer from the marker under it', asy
 }) => {
   test.skip(isMobile, 'no hover on touch')
 
-  // About 0.0005° of latitude per pixel at the desktop initial zoom (11):
+  // About 0.00025° of latitude per pixel at the desktop initial zoom (12):
   // this puts the marker some 280px below the centre, where the preview opens.
   const [lat, lng] = INITIAL_MAP_CENTER
   await page.route('**/rest/v1/rpc/reports_in_bbox*', (route) =>
-    route.fulfill({ json: [stubReportRow(lat - 0.14, lng)] }),
+    route.fulfill({ json: [stubReportRow(lat - 0.07, lng)] }),
   )
   await page.goto('/')
   await dismissInstallBanner(page)
