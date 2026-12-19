@@ -18,21 +18,21 @@ La note du 2026-09-11 listait 5 fichiers ; les refontes carte/création
 intervenues depuis (contrôles carte, création en 4 étapes) en ont ajouté
 d'autres. Surface complète vérifiée (13 fichiers) :
 
-| Fichier                                      | Symboles importés        |
-| -------------------------------------------- | ------------------------ |
-| `src/features/map/MapPage.tsx`               | `MapContainer`           |
-| `src/features/map/MapTiles.tsx`              | `TileLayer`              |
-| `src/features/map/BboxWatcher.tsx`           | `useMap`, `useMapEvents` |
-| `src/features/map/ClusteredKlashMarkers.tsx` | `useMap`                 |
-| `src/features/map/PendingPinMarker.tsx`      | `useMap`                 |
-| `src/features/map/MapClickToReport.tsx`      | `useMap`, `useMapEvents` |
-| `src/features/map/ServiceAreaBounds.tsx`     | `useMap`                 |
-| `src/features/map/UserPositionMarker.tsx`    | `Circle`, `CircleMarker` |
-| `src/features/map/MapLayerZoom.tsx`          | `useMap`                 |
-| `src/features/newKlash/NewKlashPage.tsx`     | `MapContainer`           |
-| `src/features/newKlash/DraggablePin.tsx`     | `useMap`                 |
-| `src/features/newKlash/MapRecenter.tsx`      | `useMap`                 |
-| `src/features/klash/KlashMiniMap.tsx`        | `MapContainer`, `Marker` |
+| Fichier                                       | Symboles importés        |
+| --------------------------------------------- | ------------------------ |
+| `src/features/map/MapPage.tsx`                | `MapContainer`           |
+| `src/features/map/MapTiles.tsx`               | `TileLayer`              |
+| `src/features/map/BboxWatcher.tsx`            | `useMap`, `useMapEvents` |
+| `src/features/map/ClusteredReportMarkers.tsx` | `useMap`                 |
+| `src/features/map/PendingPinMarker.tsx`       | `useMap`                 |
+| `src/features/map/MapClickToReport.tsx`       | `useMap`, `useMapEvents` |
+| `src/features/map/ServiceAreaBounds.tsx`      | `useMap`                 |
+| `src/features/map/UserPositionMarker.tsx`     | `Circle`, `CircleMarker` |
+| `src/features/map/MapLayerZoom.tsx`           | `useMap`                 |
+| `src/features/newReport/NewReportPage.tsx`    | `MapContainer`           |
+| `src/features/newReport/DraggablePin.tsx`     | `useMap`                 |
+| `src/features/newReport/MapRecenter.tsx`      | `useMap`                 |
+| `src/features/report/ReportMiniMap.tsx`       | `MapContainer`, `Marker` |
 
 `MapClickToReport.tsx` détecte l'appui long tactile avec des écouteurs DOM
 natifs `touchstart`/`touchmove`/`touchend` posés sur `map.getContainer()` dans
@@ -44,10 +44,10 @@ l'effet doit retirer ses écouteurs au démontage pour survivre au double montag
 L'API publique de ces symboles est identique entre react-leaflet 4.2.1 et
 5.0.0 (vérifié dans les `.d.ts` du paquet 5.0.0). `MapContainer` reste un
 `forwardRef` exposant l'instance Leaflet (`React.ForwardRefExoticComponent<MapContainerProps & React.RefAttributes<LeafletMap>>`),
-donc les `ref={setMap}` de `MapPage.tsx` et `NewKlashPage.tsx` continuent de
+donc les `ref={setMap}` de `MapPage.tsx` et `NewReportPage.tsx` continuent de
 fonctionner sans changement.
 
-`ClusteredKlashMarkers.tsx` contourne déjà react-leaflet pour le clustering
+`ClusteredReportMarkers.tsx` contourne déjà react-leaflet pour le clustering
 (le `MarkerClusterGroup` est piloté à la main via `useMap()`, faute de
 binding v4) — cette partie, la plus délicate, ne dépend donc que de `useMap`.
 
@@ -58,10 +58,10 @@ dépendent pas de React.
 
 Contrairement à l'évaluation initiale (« aucun changement de code »), un
 point faisait échouer `tsc` avec `@types/react@19`, dans deux fichiers (le
-second — `AdminKlashTable.tsx` — n'avait pas été repéré lors de l'état des
+second — `AdminReportTable.tsx` — n'avait pas été repéré lors de l'état des
 lieux initial, qui ne listait que la surface react-leaflet) :
 
-- `src/features/map/BboxWatcher.tsx` et `src/features/admin/AdminKlashTable.tsx` :
+- `src/features/map/BboxWatcher.tsx` et `src/features/admin/AdminReportTable.tsx` :
   `useRef<ReturnType<typeof setTimeout>>()` (sans argument) est une erreur de
   type en React 19 — `useRef` exige désormais un argument explicite. Corrigé
   en `useRef<ReturnType<typeof setTimeout>>(undefined)` dans les deux
@@ -121,8 +121,8 @@ initialisée deux fois) :
 - [ ] Carte `/` : appui long pose le pin sous le doigt, tap court aussi,
       déplacement/pincement n'en posent pas (`MapClickToReport`)
 - [ ] `/new` : pin déplaçable, recentrage, clic long pour replacer le pin
-- [ ] Création complète d'un klash (pin → photos → envoi)
-- [ ] Mini-carte en page détail (`KlashMiniMap`)
+- [ ] Création complète d'un signalement (pin → photos → envoi)
+- [ ] Mini-carte en page détail (`ReportMiniMap`)
 - [ ] Navigation arrière entre pages carte sans carte grise/blanche ni erreur
       console « Map container is already initialized »
 

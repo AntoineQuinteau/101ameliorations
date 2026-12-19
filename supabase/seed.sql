@@ -1,6 +1,6 @@
--- Seed data for step 2 (map + read): ~630 test klashs spread over the
+-- Seed data for step 2 (map + read): ~630 test reports spread over the
 -- service area, so the map has ~500 visible after the default map filters
--- (klashes_in_bbox excludes rejected/duplicate and resolved older than 90
+-- (reports_in_bbox excludes rejected/duplicate and resolved older than 90
 -- days — spec §6.1, §11.4).
 --
 -- Reproducible (setseed) and idempotent: safe to re-run against an existing
@@ -56,7 +56,7 @@ create temporary table seed_hubs (
 );
 
 -- Population centres across the service area, weighted roughly by size, so
--- klashs cluster the way real reports would (and clustering/bbox loading
+-- reports cluster the way real reports would (and clustering/bbox loading
 -- are actually exercised) instead of scattering uniformly.
 insert into seed_hubs (name, lat, lng, weight) values
   ('Bayonne',                  43.4933, -1.4746, 18),
@@ -73,24 +73,24 @@ insert into seed_hubs (name, lat, lng, weight) values
   ('Saint-Palais',             43.3395, -1.0034,  3);
 
 -- ---------- Cleanup (no-op on a fresh database) ----------
-update public.klashes set duplicate_of = null
+update public.reports set duplicate_of = null
  where author_id in (select id from seed_users);
 delete from public.confirmations
  where user_id in (select id from seed_users)
-    or klash_id in (select id from public.klashes where author_id in (select id from seed_users));
--- Comments authored by a seed user are covered by the klashes cascade below
--- only when they're on a seed klash. Every klash here is seed-authored today,
+    or report_id in (select id from public.reports where author_id in (select id from seed_users));
+-- Comments authored by a seed user are covered by the reports cascade below
+-- only when they're on a seed report. Every report here is seed-authored today,
 -- but this delete is kept independent so a seed user's comment on a
--- non-seed klash (not possible yet, but not guaranteed to stay that way)
+-- non-seed report (not possible yet, but not guaranteed to stay that way)
 -- doesn't survive a re-run.
 delete from public.comments where author_id in (select id from seed_users);
 -- status_changes rows are written by the staff seed accounts (moderator/
--- authority/admin) on klashs authored by other seed accounts, so this
--- delete is independent of the klashes cascade below for the same reason as
+-- authority/admin) on reports authored by other seed accounts, so this
+-- delete is independent of the reports cascade below for the same reason as
 -- the comments delete above: a staff seed user's history entry survives
 -- only as long as this explicit delete removes it.
 delete from public.status_changes where changed_by in (select id from seed_users);
-delete from public.klashes where author_id in (select id from seed_users);
+delete from public.reports where author_id in (select id from seed_users);
 delete from auth.users where id in (select id from seed_users); -- cascades profiles
 
 -- ---------- Seed auth users + profiles ----------
@@ -129,7 +129,7 @@ update public.profiles set role = 'admin'
  where id = '10000000-0000-4000-8000-000000000015';
 alter table public.profiles enable trigger profiles_guard_role;
 
--- ---------- Klashs ----------
+-- ---------- Reports ----------
 -- Word bank used to compose plausible French titles/descriptions.
 drop table if exists seed_phrases;
 create temporary table seed_phrases (id serial primary key, phrase text not null);
@@ -173,7 +173,7 @@ insert into seed_fillers (filler) values
 
 -- Precisions for the 'category_7' ("Autre (préciser)") branch below —
 -- category_other is required whenever that category is picked (see the
--- klashes_category_other_required_check constraint).
+-- reports_category_other_required_check constraint).
 drop table if exists seed_other_precisions;
 create temporary table seed_other_precisions (id serial primary key, precision_text text not null);
 insert into seed_other_precisions (precision_text) values
@@ -183,12 +183,12 @@ insert into seed_other_precisions (precision_text) values
   ('Bruit de circulation gênant à cet endroit'),
   ('Accès non praticable en fauteuil ou poussette');
 
--- One row per generated klash. Point jitter around each hub uses a
+-- One row per generated report. Point jitter around each hub uses a
 -- Box-Muller transform for a roughly gaussian spread (sigma ~= 1.3 km)
 -- instead of a uniform square. No clamp to the service area bbox: the hubs
 -- (seed_hubs) sit well inside it, and sigma ~= 1.3 km is far too small for
 -- the jitter alone to ever cross it.
-insert into public.klashes (
+insert into public.reports (
   author_id, location, category, category_other, importance, status,
   title, description, created_at, updated_at, resolved_at
 )
@@ -241,7 +241,7 @@ cross join lateral (
       when base.status_r < 0.92 then 'resolved'
       when base.status_r < 0.97 then 'rejected'
       else 'duplicate'
-    end)::public.klash_status as status,
+    end)::public.report_status as status,
     -- 22/20/16/14/12/10/6%, the last slice ('category_7', "Autre") pairs
     -- with a category_other value below via the same category_r draw.
     (case
@@ -252,7 +252,7 @@ cross join lateral (
       when base.category_r < 0.84 then 'category_5'
       when base.category_r < 0.94 then 'category_6'
       else 'category_7'
-    end)::public.klash_category as category,
+    end)::public.report_category as category,
     (case
       when base.category_r >= 0.94
         then (select precision_text from seed_other_precisions
@@ -263,7 +263,7 @@ cross join lateral (
       when base.importance_r < 0.25 then 'low'
       when base.importance_r < 0.75 then 'medium'
       else 'high'
-    end)::public.klash_importance as importance
+    end)::public.report_importance as importance
 ) as derived
 cross join lateral (
   select case when derived.status = 'resolved'
@@ -285,12 +285,12 @@ cross join lateral (
       || words.filler as description
 ) as content;
 
--- Point some of the 'duplicate' klashs at an earlier klash (same category
+-- Point some of the 'duplicate' reports at an earlier report (same category
 -- when possible), leaving the rest without a target as real data would.
-update public.klashes k
+update public.reports k
 set duplicate_of = (
   select k2.id
-  from public.klashes k2
+  from public.reports k2
   where k2.author_id in (select id from seed_users)
     and k2.id <> k.id
     and k2.created_at < k.created_at
@@ -301,12 +301,12 @@ where k.status = 'duplicate'
   and k.author_id in (select id from seed_users);
 
 -- ---------- Status history (step 7) ----------
--- Klashs above are inserted with an explicit status (an INSERT, so
--- klashes_enforce_status_transition never fires) rather than reaching it
--- through change_klash_status(), so they would otherwise carry no
+-- Reports above are inserted with an explicit status (an INSERT, so
+-- reports_enforce_status_transition never fires) rather than reaching it
+-- through change_report_status(), so they would otherwise carry no
 -- status_changes rows — leaving the "Historique des statuts" section on
--- /k/:id empty for every seeded klash. This synthesises one plausible
--- change_by/note per non-'new' klash, direct-inserted as postgres (bypasses
+-- /k/:id empty for every seeded report. This synthesises one plausible
+-- change_by/note per non-'new' report, direct-inserted as postgres (bypasses
 -- RLS; status_changes has no INSERT policy for anyone else).
 --
 -- Only the single most recent transition into the seeded status is
@@ -314,7 +314,7 @@ where k.status = 'duplicate'
 -- to exercise the UI, not a full lifecycle replay.
 drop table if exists seed_staff_notes;
 create temporary table seed_staff_notes (
-  status  public.klash_status primary key,
+  status  public.report_status primary key,
   actor   uuid not null,
   note    text
 );
@@ -325,30 +325,30 @@ insert into seed_staff_notes (status, actor, note) values
   ('rejected',     '10000000-0000-4000-8000-000000000013', 'Hors périmètre du dispositif.'),
   ('duplicate',    '10000000-0000-4000-8000-000000000013', 'Doublon d''un signalement existant.');
 
-insert into public.status_changes (klash_id, changed_by, from_status, to_status, note, created_at)
-select k.id, sn.actor, 'new'::public.klash_status, k.status, sn.note,
+insert into public.status_changes (report_id, changed_by, from_status, to_status, note, created_at)
+select k.id, sn.actor, 'new'::public.report_status, k.status, sn.note,
        coalesce(k.resolved_at, k.updated_at)
-from public.klashes k
+from public.reports k
 join seed_staff_notes sn on sn.status = k.status
 where k.author_id in (select id from seed_users);
 
 drop table seed_staff_notes;
 
 -- ---------- Confirmations ----------
--- ~13% of (klash, non-author seed user) pairs, which lands around 900 rows
--- given ~630 klashs x 11 eligible confirmers each.
-insert into public.confirmations (klash_id, user_id)
+-- ~13% of (report, non-author seed user) pairs, which lands around 900 rows
+-- given ~630 reports x 11 eligible confirmers each.
+insert into public.confirmations (report_id, user_id)
 select k.id, su.id
-from public.klashes k
+from public.reports k
 cross join seed_users su
 where k.author_id in (select id from seed_users)
   and su.id <> k.author_id
   and random() < 0.132
-on conflict (klash_id, user_id) do nothing;
+on conflict (report_id, user_id) do nothing;
 
 -- ---------- Comments ----------
 -- Word bank of short reactions a passer-by or the reporting association
--- might leave, independent of the klash titles/descriptions above.
+-- might leave, independent of the report titles/descriptions above.
 drop table if exists seed_comment_bodies;
 create temporary table seed_comment_bodies (id serial primary key, body text not null);
 insert into seed_comment_bodies (body) values
@@ -363,27 +363,27 @@ insert into seed_comment_bodies (body) values
   ('Le marquage a été refait mais le problème de fond reste.'),
   ('Toujours d''actualité, à surveiller.');
 
--- ~700-800 comments (varies with the RNG draw) spread unevenly over klashs
--- authored by a seed user: each klash independently gets 0-3 comments
+-- ~700-800 comments (varies with the RNG draw) spread unevenly over reports
+-- authored by a seed user: each report independently gets 0-3 comments
 -- (weighted toward fewer — roughly a third get none, a third get 1, the
--- rest 2 or 3), which produces some empty klashs and some short threads
--- instead of a flat one-comment-per-klash distribution — closer to how a
+-- rest 2 or 3), which produces some empty reports and some short threads
+-- instead of a flat one-comment-per-report distribution — closer to how a
 -- real comment section looks. Each comment is posted by a different seed
--- user than the klash's
+-- user than the report's
 -- author (an author commenting on their own report is allowed by RLS, but
 -- this keeps the seed data closer to how the feature gets used) and after
--- the klash's own created_at, with later comments in a thread further out.
+-- the report's own created_at, with later comments in a thread further out.
 -- updated_at is set equal to created_at (not left at its now() default):
 -- these are freshly seeded, never-edited comments, and the detail page
 -- shows a "Modifié" notice whenever updated_at differs from created_at.
-insert into public.comments (klash_id, author_id, body, created_at, updated_at)
+insert into public.comments (report_id, author_id, body, created_at, updated_at)
 select k.id, c.author_id, c.body, k.created_at + n * c.offset_interval, k.created_at + n * c.offset_interval
-from public.klashes k
+from public.reports k
 cross join lateral (
-  -- `where k.id is not null` correlates this subquery to the outer klash
-  -- row, forcing Postgres to re-run random() once per klash instead of once
+  -- `where k.id is not null` correlates this subquery to the outer report
+  -- row, forcing Postgres to re-run random() once per report instead of once
   -- for the whole query (see the identical note on `base` earlier in this
-  -- file) — without it every klash ends up with the same comment_count. The
+  -- file) — without it every report ends up with the same comment_count. The
   -- single `r` draw (rather than a separate random() per `when` branch)
   -- avoids re-rolling the dice for every comparison in the case expression.
   select case

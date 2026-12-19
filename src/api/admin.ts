@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { supabase } from '../lib/supabase'
-import { klashFromRow, type Klash, type KlashCategory, type KlashStatus } from '../types/klash'
+import { reportFromRow, type Report, type ReportCategory, type ReportStatus } from '../types/report'
 import { profileFromRow, userRoleSchema, type Profile } from '../types/profile'
 import type { UserRole } from '../types/profile'
 import { daysAgoIso } from '../utils/formatDate'
@@ -40,35 +40,35 @@ function foundProfileFromRow(row: unknown): FoundProfile {
 
 export const ADMIN_PAGE_SIZE = 25
 
-export interface AdminKlashFilters {
-  status: KlashStatus | null
-  category: KlashCategory | null
-  /** Klashs created on or after this ISO date, or null for no lower bound. */
+export interface AdminReportFilters {
+  status: ReportStatus | null
+  category: ReportCategory | null
+  /** Reports created on or after this ISO date, or null for no lower bound. */
   since: string | null
   /** Case-insensitive substring match against the title. */
   searchText: string
 }
 
-export interface AdminKlashPage {
-  klashes: Klash[]
+export interface AdminReportPage {
+  reports: Report[]
   totalCount: number
   /** The page actually served — can differ from the requested `page` when
    * the request was out of range (see the PGRST103 handling below). */
   page: number
 }
 
-/** Paginated, filtered, searchable klash listing for `/admin` (spec §6.6).
- * Reads `klashes_public` directly rather than through `klashes_in_bbox`:
- * that RPC excludes rejected/duplicate/old-resolved klashs, which is
+/** Paginated, filtered, searchable report listing for `/admin` (spec §6.6).
+ * Reads `reports_public` directly rather than through `reports_in_bbox`:
+ * that RPC excludes rejected/duplicate/old-resolved reports, which is
  * exactly what moderation needs to see. `{ count: 'exact' }` is used
  * instead of a second query for the total: at admin-table volumes (a few
  * thousand rows) this is simpler than maintaining a separate count RPC. */
-export async function fetchAdminKlashes(
-  filters: AdminKlashFilters,
+export async function fetchAdminReports(
+  filters: AdminReportFilters,
   sort: AdminSort,
   page: number,
-): Promise<AdminKlashPage> {
-  let query = supabase.from('klashes_public').select('*', { count: 'exact' })
+): Promise<AdminReportPage> {
+  let query = supabase.from('reports_public').select('*', { count: 'exact' })
   for (const [column, ascending] of adminSortOrder(sort)) {
     query = query.order(column, { ascending })
   }
@@ -90,35 +90,35 @@ export async function fetchAdminKlashes(
     // serving page 0 instead; the caller reconciles the URL to the page
     // actually served. Recursion is bounded to depth 1: the recursive call
     // always passes page 0, and the guard requires page > 0.
-    if (error.code === 'PGRST103' && page > 0) return fetchAdminKlashes(filters, sort, 0)
+    if (error.code === 'PGRST103' && page > 0) return fetchAdminReports(filters, sort, 0)
     throw error
   }
-  return { klashes: data.map(klashFromRow), totalCount: count ?? 0, page }
+  return { reports: data.map(reportFromRow), totalCount: count ?? 0, page }
 }
 
-/** Age after which a `new` klash lands in the triage queue (spec §6.6). The
+/** Age after which a `new` report lands in the triage queue (spec §6.6). The
  * one definition: the queue, the map badge's count and the copy on `/admin`
  * (`fr.admin.triage.body`/`empty`, which take it as an argument) all use it. */
 export const TRIAGE_AGE_DAYS = 7
 
-/** The triage queue's definition — `new` klashs older than `TRIAGE_AGE_DAYS`
+/** The triage queue's definition — `new` reports older than `TRIAGE_AGE_DAYS`
  * (spec §6.6 "file à trier") — in one place, so the queue and the count shown
  * on the map can't drift apart. Public read (same RLS as the rest of
- * klashes_public); this app only surfaces it to staff. Takes the select as
+ * reports_public); this app only surfaces it to staff. Takes the select as
  * arguments because the two callers want different columns and options. */
 function triageQuery(columns: string, options?: { count: 'exact'; head: true }) {
   return supabase
-    .from('klashes_public')
+    .from('reports_public')
     .select(columns, options)
     .eq('status', 'new')
     .lt('created_at', daysAgoIso(TRIAGE_AGE_DAYS))
 }
 
-/** Klashs stuck in `new` for more than `TRIAGE_AGE_DAYS` days, oldest first. */
-export async function fetchTriageQueue(): Promise<Klash[]> {
+/** Reports stuck in `new` for more than `TRIAGE_AGE_DAYS` days, oldest first. */
+export async function fetchTriageQueue(): Promise<Report[]> {
   const { data, error } = await triageQuery('*').order('created_at', { ascending: true })
   if (error) throw error
-  return data.map(klashFromRow)
+  return data.map(reportFromRow)
 }
 
 /** Size of the same queue, without fetching its rows: a head-only count, for

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { fr } from '../../i18n/fr'
-import type { KlashCategory, KlashStatus, KlashImportance } from '../../types/klash'
+import type { ReportCategory, ReportStatus, ReportImportance } from '../../types/report'
 import {
   ALL_CATEGORIES,
   ALL_IMPORTANCES,
@@ -11,11 +11,11 @@ import {
   MAP_STATUSES,
   defaultFilters,
   isDefaultFilters,
-  type KlashFilters,
-  type KlashPeriod,
-} from './klashFilters'
+  type ReportFilters,
+  type ReportPeriod,
+} from './reportFilters'
 
-const PERIOD_OPTIONS: (KlashPeriod | null)[] = [null, ...ALL_PERIODS]
+const PERIOD_OPTIONS: (ReportPeriod | null)[] = [null, ...ALL_PERIODS]
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
@@ -31,11 +31,11 @@ function toggleButtonClass(active: boolean): string {
 
 /** Filters card for the map on desktop (spec §6.1): a compact, semi-
  * transparent floating card next to the filters button — same family as the
- * other floating cards (KlashPreviewCard, PinConfirmCard), not a full-height
+ * other floating cards (ReportPreviewCard, PinConfirmCard), not a full-height
  * docked panel, so it never takes more room than its own content and the map
  * stays visible around and beneath it. Filters apply live, same as mobile —
  * there's nothing to "apply", so no button for it. In each chip group an
- * empty selection shows everything (see `KlashFilters`), so the reset button
+ * empty selection shows everything (see `ReportFilters`), so the reset button
  * is only enabled once something is actually narrowed.
  *
  * Closes with its own close button or Escape, as well as with the filters
@@ -60,9 +60,9 @@ export function DesktopFiltersCard({
   onClose,
 }: {
   isOpen: boolean
-  filters: KlashFilters
+  filters: ReportFilters
   resultsCount: number
-  onChange: (filters: KlashFilters) => void
+  onChange: (filters: ReportFilters) => void
   onClose: () => void
 }) {
   const id = useId()
@@ -110,7 +110,7 @@ export function DesktopFiltersCard({
             )}
           </div>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {ALL_CATEGORIES.map((option: KlashCategory) => (
+            {ALL_CATEGORIES.map((option: ReportCategory) => (
               <button
                 key={option}
                 type="button"
@@ -136,7 +136,7 @@ export function DesktopFiltersCard({
             )}
           </div>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {ALL_IMPORTANCES.map((option: KlashImportance) => (
+            {ALL_IMPORTANCES.map((option: ReportImportance) => (
               <button
                 key={option}
                 type="button"
@@ -162,7 +162,7 @@ export function DesktopFiltersCard({
             )}
           </div>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {MAP_STATUSES.map((option: KlashStatus) => (
+            {MAP_STATUSES.map((option: ReportStatus) => (
               <button
                 key={option}
                 type="button"

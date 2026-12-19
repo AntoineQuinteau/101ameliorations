@@ -101,7 +101,7 @@ jobs:
         # already stopped by the time this job would otherwise see it — jobs
         # don't share runners. Seeded this time (no --no-seed): the specs
         # need the per-worker staff accounts from `supabase/seed-e2e.sql` and
-        # the ~630 seeded klashs that `supabase/seed.sql` provides, not just
+        # the ~630 seeded reports that `supabase/seed.sql` provides, not just
         # the schema.
         run: supabase start
       - run: supabase db reset
@@ -235,7 +235,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR: ${{ github.event.number }}
-          # Runtime vars for workers/app/src/index.ts (the per-klash Open
+          # Runtime vars for workers/app/src/index.ts (the per-report Open
           # Graph rewrite) — distinct from the VITE_* build-time vars above,
           # which get inlined into the client bundle and are invisible to
           # the Worker. Not secrets, same reasoning as the VITE_* ones.

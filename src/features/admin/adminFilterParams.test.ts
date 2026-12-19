@@ -134,9 +134,9 @@ describe('adminParamsFromSearchParams', () => {
 })
 
 describe('adminTabFromSearchParams / adminTabToSearchParams', () => {
-  it('defaults to klashes for an empty or unknown tab', () => {
-    expect(adminTabFromSearchParams(new URLSearchParams(''))).toBe('klashes')
-    expect(adminTabFromSearchParams(new URLSearchParams('tab=bogus'))).toBe('klashes')
+  it('defaults to reports for an empty or unknown tab', () => {
+    expect(adminTabFromSearchParams(new URLSearchParams(''))).toBe('reports')
+    expect(adminTabFromSearchParams(new URLSearchParams('tab=bogus'))).toBe('reports')
   })
 
   it('round-trips a non-default tab through the URL', () => {
@@ -145,7 +145,7 @@ describe('adminTabFromSearchParams / adminTabToSearchParams', () => {
   })
 
   it('omits the default tab from the URL', () => {
-    const params = adminTabToSearchParams(new URLSearchParams(), 'klashes')
+    const params = adminTabToSearchParams(new URLSearchParams(), 'reports')
     expect(params.has('tab')).toBe(false)
   })
 

@@ -1,15 +1,15 @@
 import { test, expect, type Page } from '@playwright/test'
 import { INITIAL_MAP_CENTER } from '../src/config/serviceArea'
 import { dismissInstallBanner } from './support/dismissInstallBanner'
-import { stubKlashRow } from './support/stubKlashRow'
+import { stubReportRow } from './support/stubReportRow'
 
-// Spec §6.1: the map's filters. The klash list is stubbed in every test, so
+// Spec §6.1: the map's filters. The report list is stubbed in every test, so
 // the counts are known whatever the database holds.
 
 const [LAT, LNG] = INITIAL_MAP_CENTER
 
-async function stubKlashes(page: Page, rows: ReturnType<typeof stubKlashRow>[]) {
-  await page.route('**/rest/v1/rpc/klashes_in_bbox*', (route) => route.fulfill({ json: rows }))
+async function stubReports(page: Page, rows: ReturnType<typeof stubReportRow>[]) {
+  await page.route('**/rest/v1/rpc/reports_in_bbox*', (route) => route.fulfill({ json: rows }))
 }
 
 /** The live count: next to the reset button on desktop, on the sheet's main
@@ -24,9 +24,9 @@ test('an empty selection shows everything, a chip narrows, reset restores', asyn
   page,
   isMobile,
 }) => {
-  await stubKlashes(page, [
-    stubKlashRow(LAT, LNG),
-    stubKlashRow(LAT + 0.01, LNG, {
+  await stubReports(page, [
+    stubReportRow(LAT, LNG),
+    stubReportRow(LAT + 0.01, LNG, {
       id: '00000000-0000-4000-8000-000000000003',
       category: 'category_2',
     }),
@@ -68,7 +68,7 @@ test('closing the mobile sheet puts focus back on the filters button', async ({
 }) => {
   test.skip(!isMobile, 'the desktop card is covered by the next test')
 
-  await stubKlashes(page, [stubKlashRow(LAT, LNG)])
+  await stubReports(page, [stubReportRow(LAT, LNG)])
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -84,7 +84,7 @@ test('closing the mobile sheet puts focus back on the filters button', async ({
 test('the desktop card closes with its close button or Escape', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the mobile sheet is covered by the previous test')
 
-  await stubKlashes(page, [stubKlashRow(LAT, LNG)])
+  await stubReports(page, [stubReportRow(LAT, LNG)])
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -105,20 +105,20 @@ test('the desktop card closes with its close button or Escape', async ({ page, i
   await expect(filtersButton).toBeFocused()
 })
 
-// Escape closes one layer at a time (see `useEscapeKey`): the klash detail modal
+// Escape closes one layer at a time (see `useEscapeKey`): the report detail modal
 // opened over the map first, then the filters card left open under it.
-test('Escape closes the klash modal before the desktop card under it', async ({
+test('Escape closes the report modal before the desktop card under it', async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, 'the klash modal and the filters card are desktop only')
+  test.skip(isMobile, 'the report modal and the filters card are desktop only')
 
-  const row = stubKlashRow(LAT, LNG)
+  const row = stubReportRow(LAT, LNG)
   // Photos, comments, status history… all empty; registered first so the more
   // specific routes below win.
   await page.route('**/rest/v1/**', (route) => route.fulfill({ json: [] }))
-  await stubKlashes(page, [row])
-  await page.route('**/rest/v1/klashes_public*', (route) => route.fulfill({ json: row }))
+  await stubReports(page, [row])
+  await page.route('**/rest/v1/reports_public*', (route) => route.fulfill({ json: row }))
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -144,7 +144,7 @@ test('hovering a marker still previews it while the desktop card is open', async
 }) => {
   test.skip(isMobile, 'no hover on touch, and the mobile sheet covers the map')
 
-  await stubKlashes(page, [stubKlashRow(LAT, LNG)])
+  await stubReports(page, [stubReportRow(LAT, LNG)])
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -153,7 +153,7 @@ test('hovering a marker still previews it while the desktop card is open', async
   await expect(filtersButton).toHaveAttribute('aria-pressed', 'true')
 
   await page.locator('.leaflet-marker-icon.leaflet-interactive').first().hover()
-  await expect(page.getByRole('heading', { name: 'Klash de test' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Signalement de test' })).toBeVisible()
 })
 
 // In a window too narrow for the centred preview to clear the filters card,
@@ -162,7 +162,7 @@ test('the hover preview stays clear of the open desktop card', async ({ page, is
   test.skip(isMobile, 'no hover on touch, and the mobile sheet covers the map')
 
   await page.setViewportSize({ width: 1024, height: 640 })
-  await stubKlashes(page, [stubKlashRow(LAT, LNG)])
+  await stubReports(page, [stubReportRow(LAT, LNG)])
   await page.goto('/')
   await dismissInstallBanner(page)
 
@@ -171,7 +171,7 @@ test('the hover preview stays clear of the open desktop card', async ({ page, is
   await expect(closeButton).toBeVisible()
 
   await page.locator('.leaflet-marker-icon.leaflet-interactive').first().hover()
-  const previewTitle = page.getByRole('heading', { name: 'Klash de test' })
+  const previewTitle = page.getByRole('heading', { name: 'Signalement de test' })
   await expect(previewTitle).toBeVisible()
 
   // The close button sits at the card's right edge, the title at the
@@ -183,9 +183,9 @@ test('the hover preview stays clear of the open desktop card', async ({ page, is
 })
 
 test('a period preset in the URL selects its own chip', async ({ page, isMobile }) => {
-  await stubKlashes(page, [
-    stubKlashRow(LAT, LNG, { created_at: new Date().toISOString() }),
-    stubKlashRow(LAT + 0.01, LNG, { id: '00000000-0000-4000-8000-000000000003' }),
+  await stubReports(page, [
+    stubReportRow(LAT, LNG, { created_at: new Date().toISOString() }),
+    stubReportRow(LAT + 0.01, LNG, { id: '00000000-0000-4000-8000-000000000003' }),
   ])
   await page.goto('/?since=7d')
   await dismissInstallBanner(page)
@@ -206,8 +206,10 @@ test('a period preset in the URL selects its own chip', async ({ page, isMobile 
   ).toBeVisible()
 })
 
-test('the map says so when its filters hide every klash, and offers to reset', async ({ page }) => {
-  await stubKlashes(page, [stubKlashRow(LAT, LNG)])
+test('the map says so when its filters hide every report, and offers to reset', async ({
+  page,
+}) => {
+  await stubReports(page, [stubReportRow(LAT, LNG)])
   await page.goto('/?category=category_2')
   await dismissInstallBanner(page)
 
@@ -221,9 +223,9 @@ test('the map says so when its filters hide every klash, and offers to reset', a
   await expect(page.locator('.leaflet-marker-icon.leaflet-interactive')).toHaveCount(1)
 })
 
-test('an area with no klash at all does not blame the filters', async ({ page }) => {
-  await stubKlashes(page, [])
-  const loaded = page.waitForResponse('**/rest/v1/rpc/klashes_in_bbox*')
+test('an area with no report at all does not blame the filters', async ({ page }) => {
+  await stubReports(page, [])
+  const loaded = page.waitForResponse('**/rest/v1/rpc/reports_in_bbox*')
   await page.goto('/?category=category_2')
   await loaded
   await dismissInstallBanner(page)

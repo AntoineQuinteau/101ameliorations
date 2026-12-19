@@ -2,14 +2,14 @@
 // /ios-manifest.webmanifest (see ./manifest.ts).
 //
 // Rewrites the Open Graph / Twitter tags on /k/:id (spec §6.3, §9.8) so a
-// shared link previews with the klash's own title, description and photo —
+// shared link previews with the report's own title, description and photo —
 // something a client-side SPA cannot do itself, since crawlers never run
 // its JS. Every other route falls through to the normal asset pipeline
 // unchanged (see wrangler.jsonc's `assets.run_worker_first`, scoped to
 // `/k/*` only).
 //
 // This is a bonus, never a point of failure for the page: any error —
-// klash not found, Supabase unreachable, a timeout, missing env vars —
+// report not found, Supabase unreachable, a timeout, missing env vars —
 // falls back to serving the shell untouched, with its static default tags
 // (see index.html).
 
@@ -22,7 +22,7 @@ export interface Env {
   SUPABASE_PUBLISHABLE_KEY: string
 }
 
-const KLASH_PATH_PATTERN = /^\/k\/([0-9a-f-]{36})\/?$/i
+const REPORT_PATH_PATTERN = /^\/k\/([0-9a-f-]{36})\/?$/i
 const FETCH_TIMEOUT_MS = 1500
 const SITE_NAME = '101améliorations'
 // Mirrors src/i18n/fr.ts's fr.app.tagline — see vite.config.ts for why this
@@ -30,18 +30,18 @@ const SITE_NAME = '101améliorations'
 const FALLBACK_DESCRIPTION =
   'Signalement des problèmes sur les voies cyclables du Pays basque et du sud des Landes.'
 
-interface KlashPreview {
+interface ReportPreview {
   title: string
   description: string | null
   imageUrl: string | null
 }
 
-interface KlashPreviewRow {
+interface ReportPreviewRow {
   title: string
   description: string | null
 }
 
-interface KlashPhotoRow {
+interface ReportPhotoRow {
   storage_path: string
 }
 
@@ -49,40 +49,43 @@ function escapeHtmlAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 }
 
-/** Reads the klash's first photo, or `null` when it has none or the read fails:
- * a klash with no photo (or a hiccup fetching one) still gets a preview, just
+/** Reads the report's first photo, or `null` when it has none or the read fails:
+ * a report with no photo (or a hiccup fetching one) still gets a preview, just
  * without an image — not worth failing the whole thing over. */
 async function fetchFirstPhotoUrl(
   env: Env,
-  klashId: string,
+  reportId: string,
   init: RequestInit,
 ): Promise<string | null> {
   try {
     const photoResponse = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/klash_photos?klash_id=eq.${klashId}&select=storage_path&order=created_at.asc&limit=1`,
+      `${env.SUPABASE_URL}/rest/v1/report_photos?report_id=eq.${reportId}&select=storage_path&order=created_at.asc&limit=1`,
       init,
     )
     if (!photoResponse.ok) {
-      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { klashId })
+      console.warn(`og-preview: photo read failed with HTTP ${photoResponse.status}`, { reportId })
       return null
     }
-    const [photo] = await photoResponse.json<KlashPhotoRow[]>()
+    const [photo] = await photoResponse.json<ReportPhotoRow[]>()
     return photo
       ? `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${photo.storage_path}`
       : null
   } catch (error) {
-    console.warn('og-preview: photo read threw', { klashId, error: String(error) })
+    console.warn('og-preview: photo read threw', { reportId, error: String(error) })
     return null
   }
 }
 
-/** Reads the klash's title/description and, if it has one, its first photo —
+/** Reads the report's title/description and, if it has one, its first photo —
  * straight from PostgREST with the anon key, the same read a visitor's own
  * browser is allowed under RLS. Both reads run in parallel: the photo is only
- * used once the klash itself came back. Returns `null` for anything that isn't
- * a clean, complete read of the klash: a missing klash, a network error, a
+ * used once the report itself came back. Returns `null` for anything that isn't
+ * a clean, complete read of the report: a missing report, a network error, a
  * timeout. */
-export async function fetchKlashPreview(env: Env, klashId: string): Promise<KlashPreview | null> {
+export async function fetchReportPreview(
+  env: Env,
+  reportId: string,
+): Promise<ReportPreview | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     console.warn('og-preview: SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY is missing')
     return null
@@ -96,23 +99,23 @@ export async function fetchKlashPreview(env: Env, klashId: string): Promise<Klas
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   }
 
-  // Started before awaiting the klash so both round trips overlap; it never
-  // rejects, so it cannot surface as an unhandled rejection when the klash
+  // Started before awaiting the report so both round trips overlap; it never
+  // rejects, so it cannot surface as an unhandled rejection when the report
   // read below returns early.
-  const imageUrlPromise = fetchFirstPhotoUrl(env, klashId, init)
+  const imageUrlPromise = fetchFirstPhotoUrl(env, reportId, init)
 
-  const klashResponse = await fetch(
-    `${env.SUPABASE_URL}/rest/v1/klashes_public?id=eq.${klashId}&select=title,description`,
+  const reportResponse = await fetch(
+    `${env.SUPABASE_URL}/rest/v1/reports_public?id=eq.${reportId}&select=title,description`,
     init,
   )
-  if (!klashResponse.ok) {
-    console.warn(`og-preview: klash read failed with HTTP ${klashResponse.status}`, { klashId })
+  if (!reportResponse.ok) {
+    console.warn(`og-preview: report read failed with HTTP ${reportResponse.status}`, { reportId })
     return null
   }
-  const [klash] = await klashResponse.json<KlashPreviewRow[]>()
-  if (!klash) return null
+  const [report] = await reportResponse.json<ReportPreviewRow[]>()
+  if (!report) return null
 
-  return { title: klash.title, description: klash.description, imageUrl: await imageUrlPromise }
+  return { title: report.title, description: report.description, imageUrl: await imageUrlPromise }
 }
 
 export default {
@@ -124,14 +127,14 @@ export default {
     if (iosManifest) return iosManifest
 
     const url = new URL(request.url)
-    const match = request.method === 'GET' ? KLASH_PATH_PATTERN.exec(url.pathname) : null
+    const match = request.method === 'GET' ? REPORT_PATH_PATTERN.exec(url.pathname) : null
     if (!match) return env.ASSETS.fetch(request)
 
-    const klashId = match[1]
+    const reportId = match[1]
     // The shell and the preview are independent: fetch them side by side.
     const [preview, shellResponse] = await Promise.all([
-      fetchKlashPreview(env, klashId).catch((error: unknown) => {
-        console.warn('og-preview: klash read threw', { klashId, error: String(error) })
+      fetchReportPreview(env, reportId).catch((error: unknown) => {
+        console.warn('og-preview: report read threw', { reportId, error: String(error) })
         return null
       }),
       // Fetching the original request as-is, not `/index.html` directly: the
@@ -139,7 +142,7 @@ export default {
       // the shell for any unmatched path, but an *explicit* request for
       // `/index.html` instead hits its URL-normalization redirect (a
       // `/index.html` request is bounced to `/`) — this would otherwise send
-      // every klash link into a redirect loop back to the map.
+      // every report link into a redirect loop back to the map.
       env.ASSETS.fetch(request),
     ])
 

@@ -84,7 +84,7 @@ continuer comme avant (tuiles MapTiler directes, nécessite
 
 `e2e/` (spec §8) : parcours réels contre une base Supabase locale — auth OTP
 (codes lus depuis l'API Mailpit, `http://127.0.0.1:54324`), création d'un
-klash en 4 étapes, transitions de cycle de vie (`moderator`/`authority`),
+signalement en 4 étapes, transitions de cycle de vie (`moderator`/`authority`),
 `/admin`, suppression de compte. Deux projets Playwright : desktop Chromium et
 un profil tactile `devices['iPhone 13']` — voir `docs/handoff.md`, le profil
 tactile a déjà trouvé des bugs invisibles en desktop.
@@ -105,6 +105,21 @@ Chromium géré par Playwright (`npx playwright install --with-deps chromium`).
 Migrations versionnées dans `supabase/migrations/`. Ne jamais éditer une migration
 appliquée : chaque changement de schéma est un nouveau fichier. Après une nouvelle
 migration : `npx supabase db reset` puis `npm run gen:types`.
+
+**Renommage « klash » → « report » (en cours).** L'application s'appelait
+autrefois « klash » pour un signalement. La migration
+`20261219090000_rename_klash_to_report.sql` renomme tout le schéma (`reports`,
+`report_photos`, `reports_public`, `report_id`, `create_report`, etc.), mais
+garde les anciens noms comme couche de compatibilité (vues, RPC relais, colonne
+`klash_id` synchronisée) pour la version de l'app encore déployée au moment de la
+migration et les onglets PWA restés ouverts. **À la version suivante**, une fois
+celle-ci en production : déplacer `supabase/deferred-migrations/drop_klash_compat.sql`
+dans `supabase/migrations/` (avec un nouvel horodatage), supprimer
+`supabase/tests/legacy_klash_names_test.sql`, puis `npx supabase db reset` et
+`npm run gen:types`. Gardent volontairement l'ancien nom : le bucket Storage
+`klash-photos` (un identifiant de bucket ne se renomme pas) et les clés de
+brouillon côté navigateur `klash-draft` / `klash-drafts` (les renommer perdrait
+les brouillons en cours).
 
 ## Auth (OTP par email)
 
@@ -137,8 +152,8 @@ avant de tester le parcours sur un téléphone réel.
 `vite-plugin-pwa` en mode `generateSW` / `registerType: 'autoUpdate'` (voir
 `vite.config.ts`) : manifest, service worker, mise en cache des tuiles MapTiler
 (`CacheFirst`, 2000 entrées, 30 jours — une tuile raster ne change quasiment
-jamais) et des photos de klash (`CacheFirst`, 7 jours), et de la lecture
-`klashes_public` (`NetworkFirst`, 5 min — la seule lecture Supabase dont la
+jamais) et des photos de signalement (`CacheFirst`, 7 jours), et de la lecture
+`reports_public` (`NetworkFirst`, 5 min — la seule lecture Supabase dont la
 réponse est identique pour `anon` et `authenticated`, le service worker ne
 pouvant pas lire la session dans `localStorage`). Ce service worker n'est actif
 qu'en build de production (pas de `devOptions` dans `VitePWA`) — voir la note
@@ -156,19 +171,19 @@ Liens courts `/r/:slug` (Worker `workers/app/`), QR codes, attribution first/las
 
 ## Export des données
 
-`/export` (spec §6.7) : CSV et GeoJSON de tous les klashs publics, sans donnée
-personnelle, paginés côté client sur `klashes_public` (`src/api/export.ts`) — pas
+`/export` (spec §6.7) : CSV et GeoJSON de tous les signalements publics, sans donnée
+personnelle, paginés côté client sur `reports_public` (`src/api/export.ts`) — pas
 de RPC dédiée, la vue est déjà lisible publiquement et PostgREST impose de toute
 façon la pagination (`max_rows = 1000`).
 
 ## Open Graph (aperçus de lien)
 
-Un lien `/k/:id` partagé affiche le titre, la description et la photo du klash
+Un lien `/k/:id` partagé affiche le titre, la description et la photo du signalement
 dans son aperçu (WhatsApp, Slack, etc.). Une SPA ne peut pas produire ça seule
 (les robots n'exécutent pas son JS) : `workers/app/src/index.ts` s'exécute avant
 le service d'assets sur `/k/*` (`wrangler.jsonc` → `assets.run_worker_first`),
-lit le klash via PostgREST (clé anon) et réécrit les balises `<title>`/`og:*`
-avec `HTMLRewriter`. Toute erreur (klash introuvable, Supabase injoignable,
+lit le signalement via PostgREST (clé anon) et réécrit les balises `<title>`/`og:*`
+avec `HTMLRewriter`. Toute erreur (signalement introuvable, Supabase injoignable,
 timeout) renvoie la coquille par défaut telle quelle — jamais un point de panne
 pour la page elle-même. Toutes les autres routes ne passent pas par ce Worker.
 
@@ -308,7 +323,7 @@ VITE_SENTRY_DSN=…                                # facultative
 nvm use                       # Node 24, cf. .nvmrc
 npm run build
 # --var : variables d'exécution du Worker (workers/app/src/index.ts, l'Open
-# Graph par klash) — distinctes des VITE_* ci-dessus, inlinées dans le bundle
+# Graph par report) — distinctes des VITE_* ci-dessus, inlinées dans le bundle
 # au build et donc invisibles pour le Worker.
 npx wrangler versions upload \
   --var "SUPABASE_URL:https://<project-ref>.supabase.co" \
@@ -425,7 +440,7 @@ Puis mettre à jour la variable de dépôt `QR_WORKER_URL` avec l'URL affichée.
 Les previews CI pointent vers un projet Supabase STAGING dédié (variables de dépôt
 `VITE_STAGING_SUPABASE_URL` / `VITE_STAGING_SUPABASE_PUBLISHABLE_KEY`), distinct du
 projet de production utilisé par `deploy-production`. Tester une preview depuis un
-téléphone crée un klash — et potentiellement un compte — sur STAGING, jamais en
+téléphone crée un signalement — et potentiellement un compte — sur STAGING, jamais en
 production.
 
 STAGING suit les mêmes migrations et le même `seed.sql` que la production (voir
@@ -440,10 +455,10 @@ Après un test manuel de création sur STAGING (compte de test, ex.
 ```bash
 psql "<chaîne Session pooler de STAGING>" \
   -v email=<email-utilise-pour-le-test> \
-  -f scripts/cleanup-test-klash.sql
+  -f scripts/cleanup-test-report.sql
 ```
 
-Supprime les klashs, confirmations et le compte de cet email uniquement. Distinct de
+Supprime les signalements, confirmations et le compte de cet email uniquement. Distinct de
 `scripts/cleanup-seed-data.sql`, qui cible seulement les 12 utilisateurs de seed.
 
 ### Promotion STAGING → production

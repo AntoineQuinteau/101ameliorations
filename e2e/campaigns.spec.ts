@@ -120,7 +120,7 @@ test.describe('campaigns', () => {
     await expect(
       page
         .getByRole('region', { name: 'Par émetteur' })
-        .getByRole('columnheader', { name: 'Klashs', exact: true }),
+        .getByRole('columnheader', { name: 'Signalements', exact: true }),
     ).toBeVisible()
     await expect(
       page.getByRole('region', { name: 'Par lien' }).getByRole('rowheader', {

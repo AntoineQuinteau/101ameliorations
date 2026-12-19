@@ -1,9 +1,9 @@
 import {
-  klashCategorySchema,
-  klashStatusSchema,
-  type KlashCategory,
-  type KlashStatus,
-} from '../../types/klash'
+  reportCategorySchema,
+  reportStatusSchema,
+  type ReportCategory,
+  type ReportStatus,
+} from '../../types/report'
 import { daysAgoIso } from '../../utils/formatDate'
 
 export type Period = 'any' | '7' | '30' | '90'
@@ -73,8 +73,8 @@ export function adminSortOrder({ sort, direction }: AdminSort): [string, boolean
 }
 
 export interface AdminTableParams {
-  status: KlashStatus | null
-  category: KlashCategory | null
+  status: ReportStatus | null
+  category: ReportCategory | null
   period: Period
   searchText: string
   sort: AdminSortKey
@@ -110,9 +110,9 @@ const PAGE_PARAM = 'page'
  * `tab`, owned by `AdminPage`) already on the URL. */
 export function adminParamsFromSearchParams(params: URLSearchParams): AdminTableParams {
   const rawStatus = params.get(STATUS_PARAM)
-  const status = rawStatus ? klashStatusSchema.safeParse(rawStatus) : null
+  const status = rawStatus ? reportStatusSchema.safeParse(rawStatus) : null
   const rawCategory = params.get(CATEGORY_PARAM)
-  const category = rawCategory ? klashCategorySchema.safeParse(rawCategory) : null
+  const category = rawCategory ? reportCategorySchema.safeParse(rawCategory) : null
   const rawPeriod = params.get(PERIOD_PARAM)
   const period = rawPeriod && PERIODS.includes(rawPeriod as Period) ? (rawPeriod as Period) : null
   // Each of sort/dir falls back to its default on its own: an unknown
@@ -185,26 +185,26 @@ function setOrDelete(params: URLSearchParams, key: string, value: string | null)
   }
 }
 
-export type AdminTab = 'klashes' | 'triage' | 'roles'
+export type AdminTab = 'reports' | 'triage' | 'roles'
 
 const TAB_PARAM = 'tab'
-const ADMIN_TABS: AdminTab[] = ['klashes', 'triage', 'roles']
+const ADMIN_TABS: AdminTab[] = ['reports', 'triage', 'roles']
 
-/** Reads the active `/admin` tab from the URL, falling back to `klashes`
+/** Reads the active `/admin` tab from the URL, falling back to `reports`
  * for anything absent or unrecognised. Does not on its own account for
  * `roles` being admin-only — a non-admin's `?tab=roles` link is handled by
  * the caller, since only it knows whether the role has resolved yet. */
 export function adminTabFromSearchParams(params: URLSearchParams): AdminTab {
   const raw = params.get(TAB_PARAM)
-  return raw && ADMIN_TABS.includes(raw as AdminTab) ? (raw as AdminTab) : 'klashes'
+  return raw && ADMIN_TABS.includes(raw as AdminTab) ? (raw as AdminTab) : 'reports'
 }
 
 /** Writes the active tab onto `current`, keeping every other param (the
- * table's filters/page, owned by `AdminKlashTable`) untouched, and omitting
- * the default (`klashes`) so a plain visit to `/admin` stays a clean URL.
+ * table's filters/page, owned by `AdminReportTable`) untouched, and omitting
+ * the default (`reports`) so a plain visit to `/admin` stays a clean URL.
  * Same updater-function usage as `adminParamsToSearchParams`. */
 export function adminTabToSearchParams(current: URLSearchParams, tab: AdminTab): URLSearchParams {
   const next = new URLSearchParams(current)
-  setOrDelete(next, TAB_PARAM, tab === 'klashes' ? null : tab)
+  setOrDelete(next, TAB_PARAM, tab === 'reports' ? null : tab)
   return next
 }

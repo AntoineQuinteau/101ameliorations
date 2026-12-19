@@ -6,14 +6,14 @@ import { commentFromRow, type Comment } from '../types/comment'
 // email, so this embed exposes nothing RLS wouldn't already allow directly).
 const COMMENT_SELECT = '*, profiles!comments_author_id_fkey(display_name)'
 
-/** Comments on a klash, oldest first (spec §6.3: chronological). RLS
+/** Comments on a report, oldest first (spec §6.3: chronological). RLS
  * (`comments_select_visible`) already excludes hidden comments for a
  * non-staff viewer, so no filter is needed here. */
-export async function fetchComments(klashId: string): Promise<Comment[]> {
+export async function fetchComments(reportId: string): Promise<Comment[]> {
   const { data, error } = await supabase
     .from('comments')
     .select(COMMENT_SELECT)
-    .eq('klash_id', klashId)
+    .eq('report_id', reportId)
     .order('created_at', { ascending: true })
   if (error) throw error
   return data.map(commentFromRow)
@@ -23,13 +23,13 @@ export async function fetchComments(klashId: string): Promise<Comment[]> {
  * `comments_insert_own` rejects anything else). Also subject to
  * `enforce_comment_rate_limit()` (50 / 24h per user). */
 export async function createComment(
-  klashId: string,
+  reportId: string,
   authorId: string,
   body: string,
 ): Promise<Comment> {
   const { data, error } = await supabase
     .from('comments')
-    .insert({ klash_id: klashId, author_id: authorId, body })
+    .insert({ report_id: reportId, author_id: authorId, body })
     .select(COMMENT_SELECT)
     .single()
   if (error) throw error

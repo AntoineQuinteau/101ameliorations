@@ -28,26 +28,26 @@ export type Database = {
           author_id: string
           created_at: string
           id: string
-          klash_id: string
           looked_up_by: string
           looked_up_role: Database['public']['Enums']['user_role']
+          report_id: string
         }
         ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
           id?: string
-          klash_id: string
           looked_up_by: string
           looked_up_role: Database['public']['Enums']['user_role']
+          report_id: string
         }
         Update: {
           author_id?: string
           created_at?: string
           id?: string
-          klash_id?: string
           looked_up_by?: string
           looked_up_role?: Database['public']['Enums']['user_role']
+          report_id?: string
         }
         Relationships: [
           {
@@ -58,24 +58,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'author_contact_lookups_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'author_contact_lookups_looked_up_by_fkey'
+            columns: ['looked_up_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'author_contact_lookups_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'author_contact_lookups_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'author_contact_lookups_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes_public'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'author_contact_lookups_looked_up_by_fkey'
-            columns: ['looked_up_by']
+            foreignKeyName: 'author_contact_lookups_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
-            referencedRelation: 'profiles'
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'author_contact_lookups_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
             referencedColumns: ['id']
           },
         ]
@@ -185,7 +199,8 @@ export type Database = {
           created_at: string
           hidden: boolean
           id: string
-          klash_id: string
+          klash_id: string | null
+          report_id: string
           updated_at: string
         }
         ComputedFields: never
@@ -195,7 +210,8 @@ export type Database = {
           created_at?: string
           hidden?: boolean
           id?: string
-          klash_id: string
+          klash_id?: string | null
+          report_id: string
           updated_at?: string
         }
         Update: {
@@ -204,7 +220,8 @@ export type Database = {
           created_at?: string
           hidden?: boolean
           id?: string
-          klash_id?: string
+          klash_id?: string | null
+          report_id?: string
           updated_at?: string
         }
         Relationships: [
@@ -216,17 +233,31 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'comments_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'comments_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'comments_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'comments_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'comments_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'comments_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
             referencedColumns: ['id']
           },
         ]
@@ -262,33 +293,50 @@ export type Database = {
       confirmations: {
         Row: {
           created_at: string
-          klash_id: string
+          klash_id: string | null
+          report_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          klash_id: string
+          klash_id?: string | null
+          report_id: string
           user_id: string
         }
         Update: {
           created_at?: string
-          klash_id?: string
+          klash_id?: string | null
+          report_id?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'confirmations_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'confirmations_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'confirmations_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'confirmations_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'confirmations_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'confirmations_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
             referencedColumns: ['id']
           },
           {
@@ -342,151 +390,6 @@ export type Database = {
           platform?: string
         }
         Relationships: []
-      }
-      klash_photos: {
-        Row: {
-          author_id: string
-          created_at: string
-          height: number | null
-          id: string
-          klash_id: string
-          storage_path: string
-          width: number | null
-        }
-        ComputedFields: never
-        Insert: {
-          author_id: string
-          created_at?: string
-          height?: number | null
-          id?: string
-          klash_id: string
-          storage_path: string
-          width?: number | null
-        }
-        Update: {
-          author_id?: string
-          created_at?: string
-          height?: number | null
-          id?: string
-          klash_id?: string
-          storage_path?: string
-          width?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'klash_photos_author_id_fkey'
-            columns: ['author_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'klash_photos_klash_id_fkey'
-            columns: ['klash_id']
-            isOneToOne: false
-            referencedRelation: 'klashes'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'klash_photos_klash_id_fkey'
-            columns: ['klash_id']
-            isOneToOne: false
-            referencedRelation: 'klashes_public'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      klashes: {
-        Row: {
-          author_id: string
-          category: Database['public']['Enums']['klash_category']
-          category_other: string | null
-          comments_count: number
-          commune_name: string | null
-          confirmations_count: number
-          created_at: string
-          description: string | null
-          duplicate_of: string | null
-          epci_name: string | null
-          epci_siren: string | null
-          id: string
-          importance: Database['public']['Enums']['klash_importance']
-          insee_code: string | null
-          location: unknown
-          proposed_solution: string | null
-          resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
-          title: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          author_id: string
-          category: Database['public']['Enums']['klash_category']
-          category_other?: string | null
-          comments_count?: number
-          commune_name?: string | null
-          confirmations_count?: number
-          created_at?: string
-          description?: string | null
-          duplicate_of?: string | null
-          epci_name?: string | null
-          epci_siren?: string | null
-          id?: string
-          importance?: Database['public']['Enums']['klash_importance']
-          insee_code?: string | null
-          location: unknown
-          proposed_solution?: string | null
-          resolved_at?: string | null
-          status?: Database['public']['Enums']['klash_status']
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          author_id?: string
-          category?: Database['public']['Enums']['klash_category']
-          category_other?: string | null
-          comments_count?: number
-          commune_name?: string | null
-          confirmations_count?: number
-          created_at?: string
-          description?: string | null
-          duplicate_of?: string | null
-          epci_name?: string | null
-          epci_siren?: string | null
-          id?: string
-          importance?: Database['public']['Enums']['klash_importance']
-          insee_code?: string | null
-          location?: unknown
-          proposed_solution?: string | null
-          resolved_at?: string | null
-          status?: Database['public']['Enums']['klash_status']
-          title?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'klashes_author_id_fkey'
-            columns: ['author_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'klashes_duplicate_of_fkey'
-            columns: ['duplicate_of']
-            isOneToOne: false
-            referencedRelation: 'klashes'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'klashes_duplicate_of_fkey'
-            columns: ['duplicate_of']
-            isOneToOne: false
-            referencedRelation: 'klashes_public'
-            referencedColumns: ['id']
-          },
-        ]
       }
       profile_attributions: {
         Row: {
@@ -570,6 +473,179 @@ export type Database = {
         }
         Relationships: []
       }
+      report_photos: {
+        Row: {
+          author_id: string
+          created_at: string
+          height: number | null
+          id: string
+          report_id: string
+          storage_path: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          report_id: string
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          report_id?: string
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'report_photos_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'klashes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          author_id: string
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          location: unknown
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          category: Database['public']['Enums']['report_category']
+          category_other?: string | null
+          comments_count?: number
+          commune_name?: string | null
+          confirmations_count?: number
+          created_at?: string
+          description?: string | null
+          duplicate_of?: string | null
+          epci_name?: string | null
+          epci_siren?: string | null
+          id?: string
+          importance?: Database['public']['Enums']['report_importance']
+          insee_code?: string | null
+          location: unknown
+          proposed_solution?: string | null
+          resolved_at?: string | null
+          status?: Database['public']['Enums']['report_status']
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          category?: Database['public']['Enums']['report_category']
+          category_other?: string | null
+          comments_count?: number
+          commune_name?: string | null
+          confirmations_count?: number
+          created_at?: string
+          description?: string | null
+          duplicate_of?: string | null
+          epci_name?: string | null
+          epci_siren?: string | null
+          id?: string
+          importance?: Database['public']['Enums']['report_importance']
+          insee_code?: string | null
+          location?: unknown
+          proposed_solution?: string | null
+          resolved_at?: string | null
+          status?: Database['public']['Enums']['report_status']
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'reports_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       settings: {
         Row: {
           key: string
@@ -593,30 +669,33 @@ export type Database = {
         Row: {
           changed_by: string
           created_at: string
-          from_status: Database['public']['Enums']['klash_status']
+          from_status: Database['public']['Enums']['report_status']
           id: string
-          klash_id: string
+          klash_id: string | null
           note: string | null
-          to_status: Database['public']['Enums']['klash_status']
+          report_id: string
+          to_status: Database['public']['Enums']['report_status']
         }
         ComputedFields: never
         Insert: {
           changed_by: string
           created_at?: string
-          from_status: Database['public']['Enums']['klash_status']
+          from_status: Database['public']['Enums']['report_status']
           id?: string
-          klash_id: string
+          klash_id?: string | null
           note?: string | null
-          to_status: Database['public']['Enums']['klash_status']
+          report_id: string
+          to_status: Database['public']['Enums']['report_status']
         }
         Update: {
           changed_by?: string
           created_at?: string
-          from_status?: Database['public']['Enums']['klash_status']
+          from_status?: Database['public']['Enums']['report_status']
           id?: string
-          klash_id?: string
+          klash_id?: string | null
           note?: string | null
-          to_status?: Database['public']['Enums']['klash_status']
+          report_id?: string
+          to_status?: Database['public']['Enums']['report_status']
         }
         Relationships: [
           {
@@ -627,30 +706,108 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'status_changes_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'status_changes_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'status_changes_klash_id_fkey'
-            columns: ['klash_id']
+            foreignKeyName: 'status_changes_report_id_fkey'
+            columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'status_changes_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'status_changes_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
             referencedColumns: ['id']
           },
         ]
       }
     }
     Views: {
-      klashes_public: {
+      klash_photos: {
         Row: {
-          author_display_name: string | null
           author_id: string
-          author_organization: string | null
-          author_role: Database['public']['Enums']['user_role']
-          category: Database['public']['Enums']['klash_category']
+          created_at: string
+          height: number | null
+          id: string
+          klash_id: string
+          storage_path: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          created_at?: string | null
+          height?: number | null
+          id?: string | null
+          klash_id?: string | null
+          storage_path?: string | null
+          width?: number | null
+        }
+        Update: {
+          author_id?: string | null
+          created_at?: string | null
+          height?: number | null
+          id?: string | null
+          klash_id?: string | null
+          storage_path?: string | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'report_photos_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['klash_id']
+            isOneToOne: false
+            referencedRelation: 'klashes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['klash_id']
+            isOneToOne: false
+            referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['klash_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_photos_report_id_fkey'
+            columns: ['klash_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      klashes: {
+        Row: {
+          author_id: string
+          category: Database['public']['Enums']['report_category']
           category_other: string | null
           comments_count: number
           commune_name: string | null
@@ -661,37 +818,226 @@ export type Database = {
           epci_name: string | null
           epci_siren: string | null
           id: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
-          lat: number | null
-          lng: number | null
+          location: unknown
           proposed_solution: string | null
           resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
+          status: Database['public']['Enums']['report_status']
           title: string
           updated_at: string
         }
         ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          category?: Database['public']['Enums']['report_category'] | null
+          category_other?: string | null
+          comments_count?: number | null
+          commune_name?: string | null
+          confirmations_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          duplicate_of?: string | null
+          epci_name?: string | null
+          epci_siren?: string | null
+          id?: string | null
+          importance?: Database['public']['Enums']['report_importance'] | null
+          insee_code?: string | null
+          location?: unknown
+          proposed_solution?: string | null
+          resolved_at?: string | null
+          status?: Database['public']['Enums']['report_status'] | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          category?: Database['public']['Enums']['report_category'] | null
+          category_other?: string | null
+          comments_count?: number | null
+          commune_name?: string | null
+          confirmations_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          duplicate_of?: string | null
+          epci_name?: string | null
+          epci_siren?: string | null
+          id?: string | null
+          importance?: Database['public']['Enums']['report_importance'] | null
+          insee_code?: string | null
+          location?: unknown
+          proposed_solution?: string | null
+          resolved_at?: string | null
+          status?: Database['public']['Enums']['report_status'] | null
+          title?: string | null
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: 'klashes_author_id_fkey'
+            foreignKeyName: 'reports_author_id_fkey'
             columns: ['author_id']
             isOneToOne: false
             referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'klashes_duplicate_of_fkey'
+            foreignKeyName: 'reports_duplicate_of_fkey'
             columns: ['duplicate_of']
             isOneToOne: false
             referencedRelation: 'klashes'
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'klashes_duplicate_of_fkey'
+            foreignKeyName: 'reports_duplicate_of_fkey'
             columns: ['duplicate_of']
             isOneToOne: false
             referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      klashes_public: {
+        Row: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: 'reports_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      reports_public: {
+        Row: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: 'reports_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'klashes_public'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'reports_duplicate_of_fkey'
+            columns: ['duplicate_of']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
             referencedColumns: ['id']
           },
         ]
@@ -707,19 +1053,19 @@ export type Database = {
           destination: string
           installs: number
           is_active: boolean
-          klashes: number
           medium: string
+          reports: number
           scans: number
           signups: number
           slug: string
           source: string
         }[]
       }
-      can_change_klash_status: {
+      can_change_report_status: {
         Args: {
-          from_status: Database['public']['Enums']['klash_status']
+          from_status: Database['public']['Enums']['report_status']
           role: Database['public']['Enums']['user_role']
-          to_status: Database['public']['Enums']['klash_status']
+          to_status: Database['public']['Enums']['report_status']
         }
         Returns: boolean
       }
@@ -727,14 +1073,14 @@ export type Database = {
         Args: {
           klash_id: string
           note?: string
-          to_status: Database['public']['Enums']['klash_status']
+          to_status: Database['public']['Enums']['report_status']
         }
         Returns: {
           author_display_name: string | null
           author_id: string
           author_organization: string | null
           author_role: Database['public']['Enums']['user_role']
-          category: Database['public']['Enums']['klash_category']
+          category: Database['public']['Enums']['report_category']
           category_other: string | null
           comments_count: number
           commune_name: string | null
@@ -745,19 +1091,58 @@ export type Database = {
           epci_name: string | null
           epci_siren: string | null
           id: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
           lat: number | null
           lng: number | null
           proposed_solution: string | null
           resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
+          status: Database['public']['Enums']['report_status']
           title: string
           updated_at: string
         }
         SetofOptions: {
           from: '*'
-          to: 'klashes_public'
+          to: 'reports_public'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      change_report_status: {
+        Args: {
+          note?: string
+          report_id: string
+          to_status: Database['public']['Enums']['report_status']
+        }
+        Returns: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'reports_public'
           isOneToOne: true
           isSetofReturn: false
         }
@@ -803,10 +1188,10 @@ export type Database = {
       }
       create_klash: {
         Args: {
-          category: Database['public']['Enums']['klash_category']
+          category: Database['public']['Enums']['report_category']
           category_other?: string
           description: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           lat: number
           lng: number
           proposed_solution?: string
@@ -817,7 +1202,7 @@ export type Database = {
           author_id: string
           author_organization: string | null
           author_role: Database['public']['Enums']['user_role']
-          category: Database['public']['Enums']['klash_category']
+          category: Database['public']['Enums']['report_category']
           category_other: string | null
           comments_count: number
           commune_name: string | null
@@ -828,19 +1213,63 @@ export type Database = {
           epci_name: string | null
           epci_siren: string | null
           id: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
           lat: number | null
           lng: number | null
           proposed_solution: string | null
           resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
+          status: Database['public']['Enums']['report_status']
           title: string
           updated_at: string
         }
         SetofOptions: {
           from: '*'
-          to: 'klashes_public'
+          to: 'reports_public'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_report: {
+        Args: {
+          category: Database['public']['Enums']['report_category']
+          category_other?: string
+          description: string
+          importance: Database['public']['Enums']['report_importance']
+          lat: number
+          lng: number
+          proposed_solution?: string
+          title: string
+        }
+        Returns: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'reports_public'
           isOneToOne: true
           isSetofReturn: false
         }
@@ -871,6 +1300,7 @@ export type Database = {
         }[]
       }
       get_klash_author_contact: { Args: { klash_id: string }; Returns: string }
+      get_report_author_contact: { Args: { report_id: string }; Returns: string }
       is_campaign_token: { Args: { value: string }; Returns: boolean }
       klashes_in_bbox: {
         Args: { max_lat: number; max_lng: number; min_lat: number; min_lng: number }
@@ -879,7 +1309,7 @@ export type Database = {
           author_id: string
           author_organization: string | null
           author_role: Database['public']['Enums']['user_role']
-          category: Database['public']['Enums']['klash_category']
+          category: Database['public']['Enums']['report_category']
           category_other: string | null
           comments_count: number
           commune_name: string | null
@@ -890,19 +1320,19 @@ export type Database = {
           epci_name: string | null
           epci_siren: string | null
           id: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
           lat: number | null
           lng: number | null
           proposed_solution: string | null
           resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
+          status: Database['public']['Enums']['report_status']
           title: string
           updated_at: string
         }[]
         SetofOptions: {
           from: '*'
-          to: 'klashes_public'
+          to: 'reports_public'
           isOneToOne: false
           isSetofReturn: true
         }
@@ -914,7 +1344,7 @@ export type Database = {
           author_id: string
           author_organization: string | null
           author_role: Database['public']['Enums']['user_role']
-          category: Database['public']['Enums']['klash_category']
+          category: Database['public']['Enums']['report_category']
           category_other: string | null
           comments_count: number
           commune_name: string | null
@@ -925,19 +1355,19 @@ export type Database = {
           epci_name: string | null
           epci_siren: string | null
           id: string
-          importance: Database['public']['Enums']['klash_importance']
+          importance: Database['public']['Enums']['report_importance']
           insee_code: string | null
           lat: number | null
           lng: number | null
           proposed_solution: string | null
           resolved_at: string | null
-          status: Database['public']['Enums']['klash_status']
+          status: Database['public']['Enums']['report_status']
           title: string
           updated_at: string
         }[]
         SetofOptions: {
           from: '*'
-          to: 'klashes_public'
+          to: 'reports_public'
           isOneToOne: false
           isSetofReturn: true
         }
@@ -948,7 +1378,77 @@ export type Database = {
         Args: { p_first_touch?: Json; p_last_touch?: Json; p_platform: string }
         Returns: undefined
       }
-      refresh_klash_admin_areas: { Args: Record<PropertyKey, never>; Returns: undefined }
+      refresh_report_admin_areas: { Args: Record<PropertyKey, never>; Returns: undefined }
+      reports_in_bbox: {
+        Args: { max_lat: number; max_lng: number; min_lat: number; min_lng: number }
+        Returns: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'reports_public'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      reports_nearby: {
+        Args: { origin_lat: number; origin_lng: number; radius_m: number }
+        Returns: {
+          author_display_name: string | null
+          author_id: string
+          author_organization: string | null
+          author_role: Database['public']['Enums']['user_role']
+          category: Database['public']['Enums']['report_category']
+          category_other: string | null
+          comments_count: number
+          commune_name: string | null
+          confirmations_count: number
+          created_at: string
+          description: string | null
+          duplicate_of: string | null
+          epci_name: string | null
+          epci_siren: string | null
+          id: string
+          importance: Database['public']['Enums']['report_importance']
+          insee_code: string | null
+          lat: number | null
+          lng: number | null
+          proposed_solution: string | null
+          resolved_at: string | null
+          status: Database['public']['Enums']['report_status']
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: '*'
+          to: 'reports_public'
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       resolve_campaign_link: {
         Args: { p_count?: boolean; p_slug: string }
         Returns: {
@@ -973,7 +1473,7 @@ export type Database = {
     }
     Enums: {
       campaign_medium: 'unspecified' | 'social' | 'email' | 'print' | 'press'
-      klash_category:
+      report_category:
         | 'category_1'
         | 'category_2'
         | 'category_3'
@@ -982,8 +1482,8 @@ export type Database = {
         | 'category_6'
         | 'category_7'
         | 'category_8'
-      klash_importance: 'low' | 'medium' | 'high'
-      klash_status: 'new' | 'acknowledged' | 'in_progress' | 'resolved' | 'rejected' | 'duplicate'
+      report_importance: 'low' | 'medium' | 'high'
+      report_status: 'new' | 'acknowledged' | 'in_progress' | 'resolved' | 'rejected' | 'duplicate'
       user_role: 'user' | 'moderator' | 'authority' | 'admin'
     }
     CompositeTypes: {
@@ -1100,7 +1600,7 @@ export const Constants = {
   public: {
     Enums: {
       campaign_medium: ['unspecified', 'social', 'email', 'print', 'press'],
-      klash_category: [
+      report_category: [
         'category_1',
         'category_2',
         'category_3',
@@ -1110,8 +1610,8 @@ export const Constants = {
         'category_7',
         'category_8',
       ],
-      klash_importance: ['low', 'medium', 'high'],
-      klash_status: ['new', 'acknowledged', 'in_progress', 'resolved', 'rejected', 'duplicate'],
+      report_importance: ['low', 'medium', 'high'],
+      report_status: ['new', 'acknowledged', 'in_progress', 'resolved', 'rejected', 'duplicate'],
       user_role: ['user', 'moderator', 'authority', 'admin'],
     },
   },

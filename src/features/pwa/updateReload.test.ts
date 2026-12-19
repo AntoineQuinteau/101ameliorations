@@ -1,4 +1,4 @@
-import { KLASH_OVERLAY_STATE } from '../klash/klashOverlay'
+import { REPORT_OVERLAY_STATE } from '../report/reportOverlay'
 import { isUpdateReloadPoint } from './updateReload'
 
 describe('isUpdateReloadPoint', () => {
@@ -20,23 +20,23 @@ describe('isUpdateReloadPoint', () => {
     ).toBe(false)
   })
 
-  it('does not reload when the klash modal opens or closes over the map', () => {
+  it('does not reload when the report modal opens or closes over the map', () => {
     expect(
       isUpdateReloadPoint(
         { pathname: '/', state: null },
-        { pathname: '/k/42', state: KLASH_OVERLAY_STATE },
+        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
       ),
     ).toBe(false)
     expect(
       isUpdateReloadPoint(
-        { pathname: '/k/42', state: KLASH_OVERLAY_STATE },
+        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
         { pathname: '/', state: null },
       ),
     ).toBe(false)
     expect(
       isUpdateReloadPoint(
-        { pathname: '/k/42', state: KLASH_OVERLAY_STATE },
-        { pathname: '/k/7', state: KLASH_OVERLAY_STATE },
+        { pathname: '/k/42', state: REPORT_OVERLAY_STATE },
+        { pathname: '/k/7', state: REPORT_OVERLAY_STATE },
       ),
     ).toBe(false)
   })

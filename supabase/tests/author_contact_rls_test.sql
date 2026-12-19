@@ -1,15 +1,15 @@
--- RLS + trigger tests for get_klash_author_contact() and its audit trail,
+-- RLS + trigger tests for get_report_author_contact() and its audit trail,
 -- author_contact_lookups (step 9, spec §2 line 39). Run with
 -- `npx supabase test db`.
 --
--- Self-contained: creates its own auth.users and klashes fixtures inside this
+-- Self-contained: creates its own auth.users and reports fixtures inside this
 -- transaction, so it also passes against a database reset with `--no-seed`
 -- (as CI does). Uses a UUID range disjoint from the seed's 10000000-... range
 -- and the earlier steps' aaaaaaaa-.../.../eeeeeeee-... ranges.
 begin;
 select plan(13);
 
--- Five fixture users: a klash author, a plain user, a moderator, an
+-- Five fixture users: a report author, a plain user, a moderator, an
 -- authority and an admin. Roles are set directly as postgres, since
 -- guard_profiles_role blocks a non-admin from changing their own role.
 insert into auth.users (
@@ -54,13 +54,13 @@ update public.profiles set role = 'admin'
  where id = '11111111-0000-4000-8000-000000000005';
 alter table public.profiles enable trigger profiles_guard_role;
 
--- One klash, owned by the author, to look up.
-insert into public.klashes (id, author_id, location, category, importance, title)
+-- One report, owned by the author, to look up.
+insert into public.reports (id, author_id, location, category, importance, title)
 values
   ('11111111-1111-4000-8000-000000000001',
    '11111111-0000-4000-8000-000000000001',
    extensions.st_setsrid(extensions.st_makepoint(-1.47, 43.49), 4326)::extensions.geography,
-   'category_1', 'medium', 'Klash test author contact');
+   'category_1', 'medium', 'Report test author contact');
 reset role;
 
 -- 1. A plain user cannot look up an author's contact.
@@ -68,30 +68,30 @@ select set_config('request.jwt.claims',
   '{"sub":"11111111-0000-4000-8000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
 select throws_ok(
-  $$ select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001') $$,
-  'only a moderator, an authority or an admin can look up a klash author contact',
-  '1. a user cannot look up a klash author contact'
+  $$ select public.get_report_author_contact('11111111-1111-4000-8000-000000000001') $$,
+  'only a moderator, an authority or an admin can look up a report author contact',
+  '1. a user cannot look up a report author contact'
 );
 
 -- 2. anon cannot call the RPC at all. Blocked at the grant layer, mirroring
--- change_klash_status's own anon test.
+-- change_report_status's own anon test.
 reset role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select throws_ok(
-  $$ select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001') $$,
-  'permission denied for function get_klash_author_contact',
-  '2. an anonymous visitor cannot call get_klash_author_contact'
+  $$ select public.get_report_author_contact('11111111-1111-4000-8000-000000000001') $$,
+  'permission denied for function get_report_author_contact',
+  '2. an anonymous visitor cannot call get_report_author_contact'
 );
 
 -- 3. an authenticated-role call with no sub claim is rejected by the RPC
--- itself, mirroring change_klash_status's own test 31b.
+-- itself, mirroring change_report_status's own test 31b.
 reset role;
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 set local role authenticated;
 select throws_ok(
-  $$ select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001') $$,
-  'authentication required to look up a klash author contact',
+  $$ select public.get_report_author_contact('11111111-1111-4000-8000-000000000001') $$,
+  'authentication required to look up a report author contact',
   '3. an authenticated call with no sub claim is rejected by the RPC itself'
 );
 
@@ -101,9 +101,9 @@ select set_config('request.jwt.claims',
   '{"sub":"11111111-0000-4000-8000-000000000003","role":"authenticated"}', true);
 set local role authenticated;
 select is(
-  (select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001')),
+  (select public.get_report_author_contact('11111111-1111-4000-8000-000000000001')),
   'contact-test-author@101ameliorations.test',
-  '4. a moderator can look up a klash author contact'
+  '4. a moderator can look up a report author contact'
 );
 
 -- 5. an authority gets it too.
@@ -112,9 +112,9 @@ select set_config('request.jwt.claims',
   '{"sub":"11111111-0000-4000-8000-000000000004","role":"authenticated"}', true);
 set local role authenticated;
 select is(
-  (select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001')),
+  (select public.get_report_author_contact('11111111-1111-4000-8000-000000000001')),
   'contact-test-author@101ameliorations.test',
-  '5. an authority can look up a klash author contact'
+  '5. an authority can look up a report author contact'
 );
 
 -- 6. an admin gets it too.
@@ -123,24 +123,24 @@ select set_config('request.jwt.claims',
   '{"sub":"11111111-0000-4000-8000-000000000005","role":"authenticated"}', true);
 set local role authenticated;
 select is(
-  (select public.get_klash_author_contact('11111111-1111-4000-8000-000000000001')),
+  (select public.get_report_author_contact('11111111-1111-4000-8000-000000000001')),
   'contact-test-author@101ameliorations.test',
-  '6. an admin can look up a klash author contact'
+  '6. an admin can look up a report author contact'
 );
 
--- 7. an unknown klash id raises rather than returning null silently.
+-- 7. an unknown report id raises rather than returning null silently.
 select throws_ok(
-  $$ select public.get_klash_author_contact('00000000-0000-4000-8000-000000000000') $$,
-  'klash 00000000-0000-4000-8000-000000000000 not found',
-  '7. get_klash_author_contact on a non-existent klash raises'
+  $$ select public.get_report_author_contact('00000000-0000-4000-8000-000000000000') $$,
+  'report 00000000-0000-4000-8000-000000000000 not found',
+  '7. get_report_author_contact on a non-existent report raises'
 );
 
 -- 8. exactly 3 audit rows exist after tests 4-6 (test 7 raised before
--- reaching the insert, so it left no row), each pointing at the right klash
+-- reaching the insert, so it left no row), each pointing at the right report
 -- and author.
 select is(
   (select count(*) from public.author_contact_lookups
-    where klash_id = '11111111-1111-4000-8000-000000000001'
+    where report_id = '11111111-1111-4000-8000-000000000001'
       and author_id = '11111111-0000-4000-8000-000000000001'),
   3::bigint,
   '8. exactly 3 audit rows were written, one per successful lookup'

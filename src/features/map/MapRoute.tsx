@@ -1,25 +1,25 @@
 import { useLocation, useMatch } from 'react-router-dom'
-import { KlashDetailModal } from '../klash/KlashDetailModal'
-import { KlashDetailPage } from '../klash/KlashDetailPage'
-import { isKlashOverlayState } from '../klash/klashOverlay'
+import { ReportDetailModal } from '../report/ReportDetailModal'
+import { ReportDetailPage } from '../report/ReportDetailPage'
+import { isReportOverlayState } from '../report/reportOverlay'
 import { MapPage } from './MapPage'
 
 /** Element of the `/` and `/k/:id` routes. `/k/:id` is the full detail page, except when
- * the desktop marker click flagged the navigation (see `KLASH_OVERLAY_STATE`): then the
+ * the desktop marker click flagged the navigation (see `REPORT_OVERLAY_STATE`): then the
  * map stays mounted and the detail opens in a modal over it. `MapPage` sits at the same
  * position in the `/` and the modal renders, which is what keeps it (and Leaflet)
  * mounted across the navigation. `useMatch` rather than `useParams`: a layout route
  * doesn't see its child's params. */
 export function MapRoute() {
-  const klashId = useMatch('/k/:id')?.params.id
+  const reportId = useMatch('/k/:id')?.params.id
   const { state } = useLocation()
-  const isOverlay = klashId !== undefined && isKlashOverlayState(state)
+  const isOverlay = reportId !== undefined && isReportOverlayState(state)
 
-  if (klashId !== undefined && !isOverlay) return <KlashDetailPage klashId={klashId} />
+  if (reportId !== undefined && !isOverlay) return <ReportDetailPage reportId={reportId} />
   return (
     <>
-      <MapPage isKlashOverlayOpen={isOverlay} />
-      {isOverlay && <KlashDetailModal key={klashId} klashId={klashId} />}
+      <MapPage isReportOverlayOpen={isOverlay} />
+      {isOverlay && <ReportDetailModal key={reportId} reportId={reportId} />}
     </>
   )
 }

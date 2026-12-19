@@ -9,14 +9,14 @@ import { useProfile } from '../auth/useProfile'
 import { useRole } from '../auth/useRole'
 import { useUpdateDisplayName } from '../auth/useUpdateDisplayName'
 import { DisplayNameForm } from './DisplayNameForm'
-import { MyKlashList } from './MyKlashList'
+import { MyReportList } from './MyReportList'
 import { useDeleteMyAccount } from './useDeleteMyAccount'
 import { BackLink } from '../../components/BackLink'
 
 const staffLinkClassName =
   'inline-flex w-fit items-center rounded-md border border-teal-700 px-3 py-1.5 text-sm font-medium text-teal-800 hover:bg-teal-50'
 
-/** Spec §6.5: my klashs, my pseudo, sign-out, and — since step 9 — RGPD
+/** Spec §6.5: my reports, my pseudo, sign-out, and — since step 9 — RGPD
  * account deletion. "My confirmations" is deferred to a later step (see
  * the step-3 plan); it was never picked up since. */
 export function MePage() {
@@ -107,8 +107,8 @@ export function MePage() {
         )}
       </section>
 
-      <h2 className="mt-6 mb-2 text-lg font-semibold text-neutral-900">{fr.me.myKlashes}</h2>
-      <MyKlashList userId={user.id} />
+      <h2 className="mt-6 mb-2 text-lg font-semibold text-neutral-900">{fr.me.myReports}</h2>
+      <MyReportList userId={user.id} />
 
       <button
         type="button"

@@ -8,7 +8,7 @@ function onKeyDown(event: KeyboardEvent) {
 
 /** Registers an Escape handler on a stack shared by every overlay: only the most
  * recently registered one runs, so Escape closes one layer at a time (a photo
- * lightbox over the klash modal, say). Returns the unregister function. */
+ * lightbox over the report modal, say). Returns the unregister function. */
 export function pushEscapeHandler(handler: () => void): () => void {
   if (handlers.length === 0) window.addEventListener('keydown', onKeyDown)
   handlers.push(handler)

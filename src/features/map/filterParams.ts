@@ -1,11 +1,11 @@
 import {
-  klashCategorySchema,
-  klashImportanceSchema,
-  type KlashCategory,
-  type KlashStatus,
-  type KlashImportance,
-} from '../../types/klash'
-import { klashPeriodSchema, mapStatusSchema, type KlashFilters } from './klashFilters'
+  reportCategorySchema,
+  reportImportanceSchema,
+  type ReportCategory,
+  type ReportStatus,
+  type ReportImportance,
+} from '../../types/report'
+import { reportPeriodSchema, mapStatusSchema, type ReportFilters } from './reportFilters'
 
 const CATEGORY_PARAM = 'category'
 const IMPORTANCE_PARAM = 'importance'
@@ -34,13 +34,13 @@ function parseEnumList<T extends string>(
 /** Reconstructs filters from the current URL, falling back to "no
  * restriction" for anything absent or unparseable — including a `since` in
  * the absolute-date form this param used to carry. */
-export function filtersFromSearchParams(params: URLSearchParams): KlashFilters {
-  const period = klashPeriodSchema.safeParse(params.get(PERIOD_PARAM))
+export function filtersFromSearchParams(params: URLSearchParams): ReportFilters {
+  const period = reportPeriodSchema.safeParse(params.get(PERIOD_PARAM))
 
   return {
-    categories: parseEnumList<KlashCategory>(params, CATEGORY_PARAM, klashCategorySchema),
-    importances: parseEnumList<KlashImportance>(params, IMPORTANCE_PARAM, klashImportanceSchema),
-    statuses: parseEnumList<KlashStatus>(params, STATUS_PARAM, mapStatusSchema),
+    categories: parseEnumList<ReportCategory>(params, CATEGORY_PARAM, reportCategorySchema),
+    importances: parseEnumList<ReportImportance>(params, IMPORTANCE_PARAM, reportImportanceSchema),
+    statuses: parseEnumList<ReportStatus>(params, STATUS_PARAM, mapStatusSchema),
     period: period.success ? period.data : null,
   }
 }
@@ -48,7 +48,7 @@ export function filtersFromSearchParams(params: URLSearchParams): KlashFilters {
 /** Serialises filters into URL search params, writing only the dimensions
  * that narrow something so a plain visit to `/` stays a clean URL and a
  * shared link is as short as the choices that produced it. */
-export function filtersToSearchParams(filters: KlashFilters): URLSearchParams {
+export function filtersToSearchParams(filters: ReportFilters): URLSearchParams {
   const params = new URLSearchParams()
 
   if (filters.categories.length > 0) params.set(CATEGORY_PARAM, filters.categories.join(','))

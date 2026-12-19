@@ -7,23 +7,23 @@ import {
 } from './adminFilterParams'
 import { fr } from '../../i18n/fr'
 import { useRole } from '../auth/useRole'
-import { AdminKlashTable } from './AdminKlashTable'
+import { AdminReportTable } from './AdminReportTable'
 import { RoleManagement } from './RoleManagement'
-import { canAccessAdmin } from '../../lib/klashPermissions'
+import { canAccessAdmin } from '../../lib/reportPermissions'
 import { TriageQueue } from './TriageQueue'
 import { BackLink } from '../../components/BackLink'
 import { TabButton } from '../../components/TabButton'
 
 /** `/admin` (spec §6.6, rôles ≥ moderator). Scoped for this step to a
- * paginated/filtered klash table, the "à trier" queue, and role management
+ * paginated/filtered report table, the "à trier" queue, and role management
  * for admins — batch actions and statistics are explicitly deferred to a
  * later step. A thin orchestrator, like MePage: each tab's content is a
  * self-contained component that owns its own query.
  *
- * The active tab is reflected in the URL (`?tab=`), alongside the klash
+ * The active tab is reflected in the URL (`?tab=`), alongside the report
  * table's own filters/page — see `adminFilterParams.ts`. Derived from the
  * URL on every render rather than mirrored into a `useState` (same
- * rationale as `AdminKlashTable`'s `params`), so browser back/forward
+ * rationale as `AdminReportTable`'s `params`), so browser back/forward
  * across tabs is picked up automatically. */
 export function AdminPage() {
   const { role, isResolved } = useRole()
@@ -40,11 +40,11 @@ export function AdminPage() {
   // bounced for the instant before the role has loaded. The stale `?tab=` in
   // the URL is simply overwritten the next time the user switches tabs.
   const availableTabs: AdminTab[] = [
-    ...(isStaff ? (['klashes', 'triage'] as const) : []),
+    ...(isStaff ? (['reports', 'triage'] as const) : []),
     ...(isAdmin ? (['roles'] as const) : []),
   ]
   const effectiveTab: AdminTab =
-    !isResolved || availableTabs.includes(tab) ? tab : (availableTabs[0] ?? 'klashes')
+    !isResolved || availableTabs.includes(tab) ? tab : (availableTabs[0] ?? 'reports')
 
   function changeTab(next: AdminTab) {
     setSearchParams((current) => adminTabToSearchParams(current, next), { replace: true })
@@ -59,8 +59,8 @@ export function AdminPage() {
       <div className="mt-4 flex gap-1 overflow-x-auto border-b border-neutral-200">
         {isStaff && (
           <>
-            <TabButton active={effectiveTab === 'klashes'} onClick={() => changeTab('klashes')}>
-              {fr.admin.tabs.klashes}
+            <TabButton active={effectiveTab === 'reports'} onClick={() => changeTab('reports')}>
+              {fr.admin.tabs.reports}
             </TabButton>
             <TabButton active={effectiveTab === 'triage'} onClick={() => changeTab('triage')}>
               {fr.admin.tabs.triage}
@@ -75,7 +75,7 @@ export function AdminPage() {
       </div>
 
       <div className="mt-4">
-        {effectiveTab === 'klashes' && isStaff && <AdminKlashTable />}
+        {effectiveTab === 'reports' && isStaff && <AdminReportTable />}
         {effectiveTab === 'triage' && isStaff && <TriageQueue />}
         {effectiveTab === 'roles' && isAdmin && <RoleManagement />}
       </div>

@@ -15,7 +15,7 @@ export type OtpLoginStep = 'email' | 'code' | 'nickname'
 /**
  * The email -> code -> optional pseudo machine shared by `LoginPage` (a
  * dedicated route) and `SubmitStep` (the same flow reproduced inline inside
- * the creation sheet, spec §6.2 step 4, so a draft klash never leaves React
+ * the creation sheet, spec §6.2 step 4, so a draft report never leaves React
  * state). Extracted here so Turnstile only has to be wired once: every send
  * and every resend goes through `useTurnstile().getToken()` first, and a
  * Turnstile token is single-use — the resend button cannot reuse the token

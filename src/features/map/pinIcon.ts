@@ -8,7 +8,7 @@ const PIN_SIZE = 40
 const PIN_TIP_OFFSET = (PIN_SIZE * 22.75) / 24
 
 // Tailwind red-700 (same red as the "delete my account" link) with a red-900 outline. Distinct
-// from the brighter red-600 of high-importance klash markers.
+// from the brighter red-600 of high-importance report markers.
 const PIN_SVG =
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${PIN_SIZE}" height="${PIN_SIZE}" ` +
   'fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5" stroke-linecap="round" ' +
@@ -17,7 +17,7 @@ const PIN_SVG =
   '<circle cx="12" cy="10" r="3"/>' +
   '</svg>'
 
-/** Pin shown at a candidate or draggable klash position, anchored on its tip. */
+/** Pin shown at a candidate or draggable report position, anchored on its tip. */
 export const PIN_ICON = L.divIcon({
   className: 'drop-shadow-md',
   html: PIN_SVG,

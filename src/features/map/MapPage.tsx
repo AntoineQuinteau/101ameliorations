@@ -6,13 +6,14 @@ import type L from 'leaflet'
 import { AboutSheet } from './AboutSheet'
 import { AdminShortcut } from './AdminShortcut'
 import { AuthBadge } from './AuthBadge'
+import { TotalReportCounter } from './TotalReportCounter'
 import { BboxWatcher } from './BboxWatcher'
-import { ClusteredKlashMarkers } from './ClusteredKlashMarkers'
+import { ClusteredReportMarkers } from './ClusteredReportMarkers'
 import { DesktopFiltersCard } from './DesktopFiltersCard'
 import { DraftInProgressChip } from './DraftInProgressChip'
 import { filtersFromSearchParams, filtersToSearchParams } from './filterParams'
-import { applyFilters, defaultFilters, isDefaultFilters, type KlashFilters } from './klashFilters'
-import { KlashPreviewCard } from './KlashPreviewCard'
+import { applyFilters, defaultFilters, isDefaultFilters, type ReportFilters } from './reportFilters'
+import { ReportPreviewCard } from './ReportPreviewCard'
 import { MapClickToReport } from './MapClickToReport'
 import { MapControlButton } from './MapControlButton'
 import { MapLayerToggle } from './MapLayerToggle'
@@ -25,36 +26,37 @@ import { PinConfirmCard } from './PinConfirmCard'
 import { ServiceAreaBounds } from './ServiceAreaBounds'
 import { UserPositionMarker } from './UserPositionMarker'
 import { useHasHover } from '../../hooks/useHasHover'
-import { useKlashesInBbox } from './useKlashesInBbox'
+import { useReportsInBbox } from './useReportsInBbox'
 import { useMapLayer } from './useMapLayer'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Funnel, Info } from 'lucide-react'
 import {
   INITIAL_MAP_CENTER,
+  INITIAL_DESKTOP_MAP_ZOOM,
   INITIAL_MAP_ZOOM,
   MAX_SATELLITE_MAP_ZOOM,
   MIN_MAP_ZOOM,
 } from '../../config/serviceArea'
 import { useServiceArea } from '../../config/useServiceArea'
 import { fr } from '../../i18n/fr'
-import type { Klash } from '../../types/klash'
+import type { Report } from '../../types/report'
 import { isPointInBbox, type Bbox } from '../../utils/bbox'
 import { requestCurrentPosition, type GeolocationResult } from '../../utils/geolocation'
-import { hasStoredDraft } from '../newKlash/draftStorage'
+import { hasStoredDraft } from '../newReport/draftStorage'
 import type { AppOutletContext } from '../../App'
 import { useAuth } from '../auth/useAuth'
-import { KLASH_OVERLAY_STATE } from '../klash/klashOverlay'
-import { klashPhotosQuery } from '../klash/klashPhotosQuery'
+import { REPORT_OVERLAY_STATE } from '../report/reportOverlay'
+import { reportPhotosQuery } from '../report/reportPhotosQuery'
 import { WelcomeDialog } from '../welcome/WelcomeDialog'
 import { readWelcomeSeen, shouldAutoShowWelcome, writeWelcomeSeen } from '../welcome/welcomeStorage'
 
-export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean }) {
+export function MapPage({ isReportOverlayOpen }: { isReportOverlayOpen: boolean }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const hasHover = useHasHover()
   const [searchParams, setSearchParams] = useSearchParams()
   const [viewportBbox, setViewportBbox] = useState<Bbox | null>(null)
-  const [selectedKlash, setSelectedKlash] = useState<Klash | null>(null)
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null)
   const [pendingPin, setPendingPin] = useState<{ lat: number; lng: number } | null>(null)
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
   const [isAboutOpen, setIsAboutOpen] = useState(false)
@@ -84,14 +86,14 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
   // visitor who hasn't seen it. A signed-in user never needs it, so it counts
   // as seen for them (it would otherwise pop up after a later sign-out).
   useEffect(() => {
-    if (isKlashOverlayOpen) return
+    if (isReportOverlayOpen) return
     if (shouldAutoShowWelcome({ seen: welcomeSeen, isInitializing, isSignedIn: user !== null })) {
       setIsWelcomeOpen(true)
     } else if (!welcomeSeen && !isInitializing && user) {
       writeWelcomeSeen()
       setWelcomeSeen(true)
     }
-  }, [welcomeSeen, isInitializing, user, isKlashOverlayOpen])
+  }, [welcomeSeen, isInitializing, user, isReportOverlayOpen])
 
   // The install banner waits while the dialog is open or still due (including
   // while auth initializes), so the two never stack or flash in sequence.
@@ -119,45 +121,45 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
 
   const serviceArea = useServiceArea()
   const {
-    data: klashes = [],
+    data: reports = [],
     isError,
     isFetching,
     refetch,
-  } = useKlashesInBbox(viewportBbox, serviceArea)
+  } = useReportsInBbox(viewportBbox, serviceArea)
 
-  const visibleKlashes = useMemo(() => applyFilters(klashes, filters), [klashes, filters])
+  const visibleReports = useMemo(() => applyFilters(reports, filters), [reports, filters])
 
-  // `klashes` covers a padded viewport (see useKlashesInBbox), so what the
+  // `reports` covers a padded viewport (see useReportsInBbox), so what the
   // user is told about — the results count, and whether the filters are
   // hiding everything — is narrowed to what is actually on screen.
-  const klashesInView = useMemo(
+  const reportsInView = useMemo(
     () =>
       viewportBbox
-        ? klashes.filter((klash) => isPointInBbox(klash.lat, klash.lng, viewportBbox))
+        ? reports.filter((report) => isPointInBbox(report.lat, report.lng, viewportBbox))
         : [],
-    [klashes, viewportBbox],
+    [reports, viewportBbox],
   )
   const resultsCount = useMemo(
-    () => applyFilters(klashesInView, filters).length,
-    [klashesInView, filters],
+    () => applyFilters(reportsInView, filters).length,
+    [reportsInView, filters],
   )
 
   // Applies live and writes the URL on every change, so a shared link
   // reopens the same view (spec §6.1). `replace: true` avoids stacking a
   // browser history entry per chip toggle — only the map's own navigations
   // (to /new, /k/:id) should be back-button stops.
-  function updateFilters(nextFilters: KlashFilters) {
+  function updateFilters(nextFilters: ReportFilters) {
     setFilters(nextFilters)
     setSearchParams(filtersToSearchParams(nextFilters), { replace: true })
   }
 
   // Every way of closing the about sheet goes through here. It also clears the
-  // preview: on a fine-pointer device hovering a marker sets `selectedKlash`
+  // preview: on a fine-pointer device hovering a marker sets `selectedReport`
   // even while the sheet hides it, which would otherwise pop a card the user
   // didn't ask for once the sheet is gone.
   function closeAbout() {
     setIsAboutOpen(false)
-    setSelectedKlash(null)
+    setSelectedReport(null)
   }
 
   // The about sheet and the filters panel are mutually exclusive: opening
@@ -192,39 +194,39 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
       return
     }
     setIsFiltersOpen(false)
-    setSelectedKlash(null)
+    setSelectedReport(null)
     setPendingPin(null)
     setIsAboutOpen(true)
   }
 
-  // Desktop hover preview. Also warms the klash's photos: a click usually
+  // Desktop hover preview. Also warms the report's photos: a click usually
   // follows, and the detail modal then opens with its gallery already in
   // place instead of having it push the rest of the content down a moment
-  // later. One small read per hovered klash, cached like any other query.
-  function handleMarkerHover(klash: Klash | null) {
-    setSelectedKlash(klash)
-    if (klash) void queryClient.prefetchQuery(klashPhotosQuery(klash.id))
+  // later. One small read per hovered report, cached like any other query.
+  function handleMarkerHover(report: Report | null) {
+    setSelectedReport(report)
+    if (report) void queryClient.prefetchQuery(reportPhotosQuery(report.id))
   }
 
-  function handleMarkerSelect(klash: Klash) {
+  function handleMarkerSelect(report: Report) {
     if (isAboutOpen) closeAbout()
-    // On a fine-pointer device, hover already previews the klash (see
+    // On a fine-pointer device, hover already previews the report (see
     // onHover below) — a click there goes straight to the detail, opened in
     // a modal over this still-mounted map (spec §6.3), skipping the extra
     // "voir le détail" tap that only makes sense as a second step on touch,
     // where there's no hover to preview with first.
     if (hasHover) {
-      setSelectedKlash(null)
-      navigate(`/k/${klash.id}`, { state: KLASH_OVERLAY_STATE })
+      setSelectedReport(null)
+      navigate(`/k/${report.id}`, { state: REPORT_OVERLAY_STATE })
     } else {
-      setSelectedKlash(klash)
+      setSelectedReport(report)
     }
   }
 
   // `accuracyM` only when the point is a GPS fix: /new shows it on the
   // position step (spec §6.2 step 1), and has no other way to know how a
   // point it's handed was obtained — a long-pressed point has no accuracy.
-  function goToNewKlash(lat: number, lng: number, accuracyM?: number) {
+  function goToNewReport(lat: number, lng: number, accuracyM?: number) {
     const accuracyParam = accuracyM === undefined ? '' : `&acc=${Math.round(accuracyM)}`
     navigate(`/new?lat=${lat}&lng=${lng}${accuracyParam}`)
   }
@@ -239,13 +241,13 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
   }
 
   // "Signaler ici" waits up to 5s for a fix, long enough for the user to
-  // have left the map meanwhile (a klash's detail page, the profile button):
+  // have left the map meanwhile (a report's detail page, the profile button):
   // navigating to /new once it lands would pull them off wherever they went.
   const isMountedRef = useRef(false)
-  const isKlashOverlayOpenRef = useRef(isKlashOverlayOpen)
+  const isReportOverlayOpenRef = useRef(isReportOverlayOpen)
   useEffect(() => {
-    isKlashOverlayOpenRef.current = isKlashOverlayOpen
-  }, [isKlashOverlayOpen])
+    isReportOverlayOpenRef.current = isReportOverlayOpen
+  }, [isReportOverlayOpen])
   useEffect(() => {
     isMountedRef.current = true
     return () => {
@@ -256,15 +258,15 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
   function handleReportHereButton() {
     requestCurrentPosition({ enableHighAccuracy: true, timeout: 5_000 }).then(
       (result) => {
-        if (!isMountedRef.current || isKlashOverlayOpenRef.current) return
-        goToNewKlash(result.lat, result.lng, result.accuracyM)
+        if (!isMountedRef.current || isReportOverlayOpenRef.current) return
+        goToNewReport(result.lat, result.lng, result.accuracyM)
       },
       () => {
-        if (!isMountedRef.current || isKlashOverlayOpenRef.current) return
+        if (!isMountedRef.current || isReportOverlayOpenRef.current) return
         // No geolocation API, permission denied, or timed out — all fall
         // back the same way, to the centre of what's currently on screen.
         const center = viewportCenter()
-        goToNewKlash(center.lat, center.lng)
+        goToNewReport(center.lat, center.lng)
       },
     )
   }
@@ -279,16 +281,18 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
   // it where the window is narrow enough for them to meet (see BottomSheet).
   const isDesktopFiltersCardOpen = hasHover && isFiltersOpen
   const filtersActive = !isDefaultFilters(filters)
-  // Only when resetting would bring something back: an area with no klash
+  // Only when resetting would bring something back: an area with no report
   // at all is empty whatever the filters.
-  const filtersHideEverything = filtersActive && klashesInView.length > 0 && resultsCount === 0
+  const filtersHideEverything = filtersActive && reportsInView.length > 0 && resultsCount === 0
 
   return (
-    <div className="relative h-dvh w-full" inert={isKlashOverlayOpen}>
+    <div className="relative h-dvh w-full" inert={isReportOverlayOpen}>
       <MapContainer
         ref={setMap}
         center={INITIAL_MAP_CENTER}
-        zoom={INITIAL_MAP_ZOOM}
+        // Static prop, read once at mount: a device switching pointer type
+        // later keeps the zoom it opened with, which is what we want.
+        zoom={hasHover ? INITIAL_DESKTOP_MAP_ZOOM : INITIAL_MAP_ZOOM}
         minZoom={MIN_MAP_ZOOM}
         // The higher of the two layers' ceilings, as a static prop — react-leaflet
         // only reads maxZoom once, at construction. MapLayerZoom narrows it at
@@ -303,8 +307,8 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
         <MapLayerZoom layer={layer} />
         <ServiceAreaBounds bbox={serviceArea} />
         <BboxWatcher onChange={setViewportBbox} />
-        <ClusteredKlashMarkers
-          klashes={visibleKlashes}
+        <ClusteredReportMarkers
+          reports={visibleReports}
           onSelect={handleMarkerSelect}
           onHover={hasHover ? handleMarkerHover : undefined}
         />
@@ -325,6 +329,8 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
       </MapContainer>
 
       <AuthBadge />
+
+      {showFloatingControls && <TotalReportCounter />}
 
       {showFloatingControls && <AdminShortcut />}
 
@@ -374,11 +380,11 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
         visible={showFloatingControls}
       />
 
-      {hasDraft && !pendingPin && !selectedKlash && !isAboutOpen && showFloatingControls && (
+      {hasDraft && !pendingPin && !selectedReport && !isAboutOpen && showFloatingControls && (
         <DraftInProgressChip />
       )}
 
-      {!pendingPin && !selectedKlash && !isAboutOpen && showFloatingControls && (
+      {!pendingPin && !selectedReport && !isAboutOpen && showFloatingControls && (
         <button
           type="button"
           onClick={handleReportHereButton}
@@ -390,14 +396,15 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
 
       {pendingPin && showFloatingControls && (
         <PinConfirmCard
-          onConfirm={() => goToNewKlash(pendingPin.lat, pendingPin.lng)}
+          onConfirm={() => goToNewReport(pendingPin.lat, pendingPin.lng)}
           onCancel={() => setPendingPin(null)}
           clearOfFiltersCard={isDesktopFiltersCardOpen}
         />
       )}
 
+      {/* Under the total counter (top-3, 44px tall), not on top of it. */}
       {isFetching && !isError && (
-        <div className="absolute top-3 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs text-neutral-600 shadow">
+        <div className="absolute top-16 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs text-neutral-600 shadow">
           {fr.common.loading}
         </div>
       )}
@@ -477,10 +484,10 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
       {/* `showFloatingControls`, not `!isFiltersOpen`: only the mobile filters
           sheet covers the screen. The desktop card is a corner overlay, and
           hovering the markers a filter left is what it is kept open for. */}
-      {showFloatingControls && !isAboutOpen && !isKlashOverlayOpen && selectedKlash && (
-        <KlashPreviewCard
-          klash={selectedKlash}
-          onClose={() => setSelectedKlash(null)}
+      {showFloatingControls && !isAboutOpen && !isReportOverlayOpen && selectedReport && (
+        <ReportPreviewCard
+          report={selectedReport}
+          onClose={() => setSelectedReport(null)}
           interactive={!hasHover}
           clearOfFiltersCard={isDesktopFiltersCardOpen}
         />

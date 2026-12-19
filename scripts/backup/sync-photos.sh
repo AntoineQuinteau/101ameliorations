@@ -41,7 +41,7 @@ if [ "$gone" -gt "$max_deletions" ]; then
 fi
 echo "$gone photos gone from Storage since the last run."
 
-# --size-only: photo paths are '{klash_id}/{uuid}.jpg' and never rewritten, so
+# --size-only: photo paths are '{report_id}/{uuid}.jpg' and never rewritten, so
 # comparing sizes is enough and spares a metadata request per file.
 rclone sync supabase:klash-photos "$mirror" \
   --backup-dir "r2:$BACKUP_R2_BUCKET/photos-deleted/$(date -u +%Y-%m-%d)" \

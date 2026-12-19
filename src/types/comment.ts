@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const commentSchema = z.object({
   id: z.string(),
-  klashId: z.string(),
+  reportId: z.string(),
   authorId: z.string(),
   authorDisplayName: z.string().nullable(),
   body: z.string(),
@@ -19,7 +19,7 @@ export type Comment = z.infer<typeof commentSchema>
 // holds no email, so no dedicated view is needed to expose it safely.
 const commentRowSchema = z.object({
   id: z.string(),
-  klash_id: z.string(),
+  report_id: z.string(),
   author_id: z.string(),
   body: z.string(),
   hidden: z.boolean(),
@@ -34,7 +34,7 @@ export function commentFromRow(row: unknown): Comment {
   const parsed = commentRowSchema.parse(row)
   return {
     id: parsed.id,
-    klashId: parsed.klash_id,
+    reportId: parsed.report_id,
     authorId: parsed.author_id,
     authorDisplayName: parsed.profiles?.display_name ?? null,
     body: parsed.body,

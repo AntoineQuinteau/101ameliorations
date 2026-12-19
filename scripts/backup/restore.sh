@@ -20,7 +20,7 @@ psql -X -q -d "$db_url" -f "$dir/roles.sql" > /dev/null
 # Everything else in a single transaction: the project ends up either a
 # complete copy or untouched. session_replication_role = replica disables
 # triggers and foreign-key checks while the data loads (pg_dump cannot order
-# klashes' circular foreign keys), and keeps triggers such as
+# reports' circular foreign keys), and keeps triggers such as
 # on_auth_user_created from firing on restored rows.
 psql -X -q -v ON_ERROR_STOP=1 --single-transaction -d "$db_url" \
   -f "$dir/schema.sql" \

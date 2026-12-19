@@ -13,8 +13,8 @@ import { LegalNoticePage } from './features/legal/LegalNoticePage'
 import { PrivacyPolicyPage } from './features/legal/PrivacyPolicyPage'
 import { MapRoute } from './features/map/MapRoute'
 import { MePage } from './features/me/MePage'
-import { NewKlashPage } from './features/newKlash/NewKlashPage'
-import { ADMIN_ROLES } from './lib/klashPermissions'
+import { NewReportPage } from './features/newReport/NewReportPage'
+import { ADMIN_ROLES } from './lib/reportPermissions'
 
 export const router = createBrowserRouter([
   {
@@ -23,7 +23,7 @@ export const router = createBrowserRouter([
     errorElement: <AppErrorPage />,
     children: [
       { element: <MapRoute />, children: [{ index: true }, { path: 'k/:id' }] },
-      { path: 'new', element: <NewKlashPage /> },
+      { path: 'new', element: <NewReportPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'export', element: <ExportPage /> },
       { path: 'mentions-legales', element: <LegalNoticePage /> },

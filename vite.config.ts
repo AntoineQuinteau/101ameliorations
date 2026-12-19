@@ -95,7 +95,7 @@ export default defineConfig(({ command, mode }) => {
               },
             },
             {
-              // Klash photos: same reasoning as the tiles above.
+              // Report photos: same reasoning as the tiles above.
               urlPattern: ({ url }) =>
                 url.hostname.endsWith('.supabase.co') &&
                 url.pathname.startsWith('/storage/v1/object/public/klash-photos/'),
@@ -107,7 +107,7 @@ export default defineConfig(({ command, mode }) => {
               },
             },
             {
-              // klashes_public only, not the RPCs or any authenticated write —
+              // reports_public only, not the RPCs or any authenticated write —
               // it's the one Supabase read whose response is identical for
               // anon and authenticated callers alike, so the service worker
               // (which cannot see localStorage's session) never risks serving
@@ -116,10 +116,10 @@ export default defineConfig(({ command, mode }) => {
               // store.
               urlPattern: ({ url }) =>
                 url.hostname.endsWith('.supabase.co') &&
-                url.pathname.startsWith('/rest/v1/klashes_public'),
+                url.pathname.startsWith('/rest/v1/reports_public'),
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'klashes-public',
+                cacheName: 'reports-public',
                 networkTimeoutSeconds: 3,
                 expiration: { maxEntries: 50, maxAgeSeconds: 5 * 60 },
                 cacheableResponse: { statuses: [0, 200] },

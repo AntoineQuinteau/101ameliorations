@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { INITIAL_MAP_CENTER } from '../src/config/serviceArea'
 import { dismissInstallBanner } from './support/dismissInstallBanner'
-import { stubKlashRow } from './support/stubKlashRow'
+import { stubReportRow } from './support/stubReportRow'
 
 // Spec §6.1: on mobile, a long-press on the map drops the "signaler ici" pin.
 // Real touch browsers only emit compatibility mouse events *after* touchend,
@@ -211,7 +211,7 @@ test.describe('map long-press (mouse)', () => {
   const reportButton = (page: Page) => page.getByRole('button', { name: 'Signaler ici' })
 
   /** Horizontal distance between the pending pin (its icon is centred on the
-   * picked point) and `x`. The class tells it apart from klash markers. */
+   * picked point) and `x`. The class tells it apart from report markers. */
   async function pinOffsetFrom(page: Page, x: number): Promise<number> {
     const box = await page.locator('.leaflet-marker-icon.drop-shadow-md').boundingBox()
     return box ? Math.abs(box.x + box.width / 2 - x) : Number.POSITIVE_INFINITY
@@ -325,22 +325,22 @@ test.describe('map long-press (mouse)', () => {
     expect(prevented).toBe(false)
   })
 
-  // Klash markers only listen for click and hover, so Leaflet hands a press on
+  // Report markers only listen for click and hover, so Leaflet hands a press on
   // one to the map: it must not start the timer, or a pin would drop under the
   // marker. Checked while the button is held, before the marker's own click.
-  // The klash list is stubbed so a marker sits at a known spot whatever the
+  // The report list is stubbed so a marker sits at a known spot whatever the
   // seed data holds.
-  test('holding the button on a klash marker does not pick a point', async ({ page }) => {
+  test('holding the button on a report marker does not pick a point', async ({ page }) => {
     const [lat, lng] = INITIAL_MAP_CENTER
-    await page.route('**/rest/v1/rpc/klashes_in_bbox*', (route) =>
-      route.fulfill({ json: [stubKlashRow(lat, lng)] }),
+    await page.route('**/rest/v1/rpc/reports_in_bbox*', (route) =>
+      route.fulfill({ json: [stubReportRow(lat, lng)] }),
     )
     await page.goto('/')
 
     const marker = page.locator('.leaflet-marker-icon.leaflet-interactive').first()
     await expect(marker).toBeVisible()
     const box = await marker.boundingBox()
-    if (!box) throw new Error('klash marker not found')
+    if (!box) throw new Error('report marker not found')
 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()

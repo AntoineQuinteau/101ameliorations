@@ -1,6 +1,6 @@
 -- Emits, as SQL, the objects this project attaches to tables in the
 -- platform-managed `auth` and `storage` schemas: RLS policies (e.g. the
--- klash-photos policies on storage.objects) and triggers calling our own
+-- report_photos_objects_* policies on storage.objects) and triggers calling our own
 -- functions (e.g. on_auth_user_created on auth.users).
 --
 -- `supabase db dump` skips those schemas entirely, so without this file a

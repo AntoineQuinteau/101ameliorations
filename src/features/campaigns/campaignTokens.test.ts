@@ -72,16 +72,16 @@ describe('rates and grouping', () => {
       scans: number,
       signups: number,
       installs: number,
-      klashes = 0,
-    ) => ({ source, campaign, scans, signups, installs, klashes }) as CampaignStat
+      reports = 0,
+    ) => ({ source, campaign, scans, signups, installs, reports }) as CampaignStat
     const rows = [
       row('cpam', 'a', 10, 2, 1, 4),
       row('txdo', 'a', 5, 1, 0, 1),
       row('cpam', 'b', 1, 0, 0, 2),
     ]
     expect(groupStats(rows, (r) => r.source)).toEqual([
-      { key: 'cpam', scans: 11, signups: 2, installs: 1, klashes: 6 },
-      { key: 'txdo', scans: 5, signups: 1, installs: 0, klashes: 1 },
+      { key: 'cpam', scans: 11, signups: 2, installs: 1, reports: 6 },
+      { key: 'txdo', scans: 5, signups: 1, installs: 0, reports: 1 },
     ])
   })
 })
