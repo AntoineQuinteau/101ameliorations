@@ -29,8 +29,8 @@ function isOnMarkerOrControl(target: EventTarget | null): boolean {
 /**
  * Reports a candidate point for "signaler ici" (spec §6.1): click, or
  * long-press. Renders nothing itself — the caller (`MapPage`) turns the picked
- * point into a pin + confirm affordance, the same way `ClusteredKlashMarkers`
- * hands a klash to `KlashPreviewCard`.
+ * point into a pin + confirm affordance, the same way `ClusteredReportMarkers`
+ * hands a report to `ReportPreviewCard`.
  *
  * Leaflet has no long-press event, so it is timed here, from two input sources
  * that share one press state but differ in how they start and cancel it:

@@ -16,7 +16,10 @@ export function TotalReportCounter() {
 
   return (
     <div className="pointer-events-none absolute top-3 left-1/2 z-[1000] flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-white/90 py-1 pr-4 pl-1 whitespace-nowrap shadow-md">
-      <span aria-hidden className="flex h-9 min-w-9 items-center justify-center rounded-full bg-teal-700 px-2.5 text-xl leading-none font-bold text-white tabular-nums">
+      <span
+        aria-hidden
+        className="flex h-9 min-w-9 items-center justify-center rounded-full bg-teal-700 px-2.5 text-xl leading-none font-bold text-white tabular-nums"
+      >
         {fr.map.totalReportsCount(count)}
       </span>
       <span aria-hidden className="text-sm font-semibold text-neutral-800">

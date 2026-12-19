@@ -41,13 +41,13 @@ update public.profiles set can_manage_campaigns = true
  where id = 'eeeeeeee-0000-4000-8000-000000000001';
 alter table public.profiles enable trigger profiles_guard_role;
 
--- Klashes: s1 (first cpam-papillon, last txdo-facebook) has two counted ones
+-- Reports: s1 (first cpam-papillon, last txdo-facebook) has two counted ones
 -- and a rejected and a duplicate one (excluded); s2 has one; s3 (unconfirmed
 -- email) has one, which must not count.
-insert into public.klashes (id, author_id, location, category, importance, title, status)
+insert into public.reports (id, author_id, location, category, importance, title, status)
 select ('eeeeeeee-2222-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, a,
        extensions.st_setsrid(extensions.st_makepoint(-1.47, 43.49), 4326)::extensions.geography,
-       'category_1', 'medium', 'Stats klash ' || n, st::public.klash_status
+       'category_1', 'medium', 'Stats report ' || n, st::public.report_status
 from (values
   (1, 'eeeeeeee-0000-4000-8000-000000000003'::uuid, 'new'),
   (2, 'eeeeeeee-0000-4000-8000-000000000003'::uuid, 'resolved'),
@@ -108,18 +108,18 @@ select is(
   (select signups from public.campaign_stats('last') where slug = 'cpam-papillon'), 1::bigint,
   'last touch: the sign-up without explicit last touch falls back to its first');
 
--- Klashes: rejected, duplicate and unconfirmed-account ones are not counted.
+-- Reports: rejected, duplicate and unconfirmed-account ones are not counted.
 select is(
-  (select klashes from public.campaign_stats('first') where slug = 'cpam-papillon'), 3::bigint,
-  'first touch: 3 klashes (rejected, duplicate and unconfirmed-account ones excluded)');
+  (select reports from public.campaign_stats('first') where slug = 'cpam-papillon'), 3::bigint,
+  'first touch: 3 reports (rejected, duplicate and unconfirmed-account ones excluded)');
 select is(
-  (select klashes from public.campaign_stats('first') where slug = 'txdo-facebook'), 0::bigint,
-  'first touch: a link whose channel brought no author has 0 klashes');
+  (select reports from public.campaign_stats('first') where slug = 'txdo-facebook'), 0::bigint,
+  'first touch: a link whose channel brought no author has 0 reports');
 select is(
-  (select klashes from public.campaign_stats('last') where slug = 'txdo-facebook'), 2::bigint,
-  'last touch: the klashes follow the author''s last channel');
+  (select reports from public.campaign_stats('last') where slug = 'txdo-facebook'), 2::bigint,
+  'last touch: the reports follow the author''s last channel');
 select is(
-  (select klashes from public.campaign_stats('last') where slug = 'cpam-papillon'), 1::bigint,
+  (select reports from public.campaign_stats('last') where slug = 'cpam-papillon'), 1::bigint,
   'last touch: the author without explicit last touch falls back to the first');
 
 -- A deactivated link keeps showing, with no counted scan.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchKlashPreview, type Env } from './index'
+import { fetchReportPreview, type Env } from './index'
 
 const env = {
   ASSETS: {} as Fetcher,
@@ -7,19 +7,19 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
 } satisfies Env
 
-const KLASH_ID = '50979f48-f3ea-4c86-ad04-f52f95fbe827'
-const KLASH = { title: 'Piste coupée', description: 'Travaux sans déviation' }
+const REPORT_ID = '50979f48-f3ea-4c86-ad04-f52f95fbe827'
+const REPORT = { title: 'Piste coupée', description: 'Travaux sans déviation' }
 const PHOTO = { storage_path: 'abc/photo.jpg' }
 
 type Reply = unknown[] | Error | number
 
-/** Stubs PostgREST: one reply for the klash read, one for the photo read. Each
+/** Stubs PostgREST: one reply for the report read, one for the photo read. Each
  * read stays pending until `release()`, so a test can observe which reads
  * were started before any of them resolved. */
-function stubSupabase(klash: Reply, photo: Reply) {
+function stubSupabase(report: Reply, photo: Reply) {
   const pending: Array<() => void> = []
   const fetchMock = vi.fn((input: string) => {
-    const reply = input.includes('/klash_photos?') ? photo : klash
+    const reply = input.includes('/report_photos?') ? photo : report
     return new Promise<Response>((resolve, reject) => {
       pending.push(() => {
         if (reply instanceof Error) reject(reply)
@@ -33,9 +33,9 @@ function stubSupabase(klash: Reply, photo: Reply) {
   return { fetchMock, release }
 }
 
-async function preview(klash: Reply, photo: Reply) {
-  const { release } = stubSupabase(klash, photo)
-  const result = fetchKlashPreview(env, KLASH_ID)
+async function preview(report: Reply, photo: Reply) {
+  const { release } = stubSupabase(report, photo)
+  const result = fetchReportPreview(env, REPORT_ID)
   await Promise.resolve()
   release()
   return result
@@ -50,26 +50,26 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('fetchKlashPreview', () => {
-  it('starts the klash and photo reads together, before either resolves', async () => {
-    const { fetchMock, release } = stubSupabase([KLASH], [PHOTO])
-    const result = fetchKlashPreview(env, KLASH_ID)
+describe('fetchReportPreview', () => {
+  it('starts the report and photo reads together, before either resolves', async () => {
+    const { fetchMock, release } = stubSupabase([REPORT], [PHOTO])
+    const result = fetchReportPreview(env, REPORT_ID)
     await Promise.resolve()
 
     const urls = fetchMock.mock.calls.map(([input]) => input)
     expect(urls).toHaveLength(2)
-    expect(urls.some((u) => u.includes('/klashes_public?'))).toBe(true)
-    expect(urls.some((u) => u.includes('/klash_photos?'))).toBe(true)
+    expect(urls.some((u) => u.includes('/reports_public?'))).toBe(true)
+    expect(urls.some((u) => u.includes('/report_photos?'))).toBe(true)
 
     release()
     expect(await result).toEqual({
-      ...KLASH,
+      ...REPORT,
       imageUrl: `${env.SUPABASE_URL}/storage/v1/object/public/klash-photos/${PHOTO.storage_path}`,
     })
   })
 
-  it('keeps the preview without an image when the klash has no photo', async () => {
-    expect(await preview([KLASH], [])).toEqual({ ...KLASH, imageUrl: null })
+  it('keeps the preview without an image when the report has no photo', async () => {
+    expect(await preview([REPORT], [])).toEqual({ ...REPORT, imageUrl: null })
     expect(console.warn).not.toHaveBeenCalled()
   })
 
@@ -77,26 +77,26 @@ describe('fetchKlashPreview', () => {
     ['http error', 500],
     ['network failure', new Error('down')],
   ])('keeps the preview without an image on a photo %s, and warns', async (_name, photo) => {
-    expect(await preview([KLASH], photo)).toEqual({ ...KLASH, imageUrl: null })
+    expect(await preview([REPORT], photo)).toEqual({ ...REPORT, imageUrl: null })
     expect(console.warn).toHaveBeenCalledOnce()
   })
 
-  it('returns null for a missing klash, whatever the photo read gave', async () => {
+  it('returns null for a missing report, whatever the photo read gave', async () => {
     expect(await preview([], [PHOTO])).toBeNull()
   })
 
-  it('returns null and warns when the klash read fails', async () => {
+  it('returns null and warns when the report read fails', async () => {
     expect(await preview(500, [PHOTO])).toBeNull()
     expect(console.warn).toHaveBeenCalledOnce()
   })
 
-  it('rejects when the klash read throws, without an unhandled photo rejection', async () => {
+  it('rejects when the report read throws, without an unhandled photo rejection', async () => {
     await expect(preview(new Error('down'), new Error('down'))).rejects.toThrow('down')
   })
 
   it('returns null without Supabase configured, and reads nothing', async () => {
-    const { fetchMock } = stubSupabase([KLASH], [PHOTO])
-    expect(await fetchKlashPreview({ ...env, SUPABASE_URL: '' }, KLASH_ID)).toBeNull()
+    const { fetchMock } = stubSupabase([REPORT], [PHOTO])
+    expect(await fetchReportPreview({ ...env, SUPABASE_URL: '' }, REPORT_ID)).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

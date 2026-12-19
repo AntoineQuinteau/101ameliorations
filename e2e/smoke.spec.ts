@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { INITIAL_MAP_CENTER } from '../src/config/serviceArea'
 import { dismissInstallBanner } from './support/dismissInstallBanner'
-import { stubKlashRow } from './support/stubKlashRow'
+import { stubReportRow } from './support/stubReportRow'
 
 // Throwaway: only exists to prove the configured browser executable
 // actually launches before building the real specs. Safe to keep — cheap
@@ -156,18 +156,18 @@ test('the hover preview does not take the pointer from the marker under it', asy
 }) => {
   test.skip(isMobile, 'no hover on touch')
 
-  // About 0.001° of latitude per pixel at the initial zoom: this puts the
-  // marker some 280px below the centre, where the preview opens.
+  // About 0.0005° of latitude per pixel at the desktop initial zoom (11):
+  // this puts the marker some 280px below the centre, where the preview opens.
   const [lat, lng] = INITIAL_MAP_CENTER
-  await page.route('**/rest/v1/rpc/klashes_in_bbox*', (route) =>
-    route.fulfill({ json: [stubKlashRow(lat - 0.28, lng)] }),
+  await page.route('**/rest/v1/rpc/reports_in_bbox*', (route) =>
+    route.fulfill({ json: [stubReportRow(lat - 0.14, lng)] }),
   )
   await page.goto('/')
   await dismissInstallBanner(page)
 
   const marker = page.locator('.leaflet-marker-icon.leaflet-interactive').first()
   await marker.hover()
-  const previewTitle = page.getByRole('heading', { name: 'Klash de test' })
+  const previewTitle = page.getByRole('heading', { name: 'Signalement de test' })
   await expect(previewTitle).toBeVisible()
 
   const markerBox = await marker.boundingBox()

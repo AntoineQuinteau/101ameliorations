@@ -35,7 +35,7 @@ test('delete my account end to end', async ({ page }) => {
 
   // MePage navigates to '/' only once the delete RPC has actually resolved
   // (see its handleDeleteAccount — same "navigate in onSuccess" rule as
-  // KlashDetailPage's delete, per docs/handoff.md's step-7 pièges).
+  // ReportDetailPage's delete, per docs/handoff.md's step-7 pièges).
   await expect(page).toHaveURL('/', { timeout: 15_000 })
 
   // handleDeleteAccount navigates to '/' *then* awaits signOut() — so

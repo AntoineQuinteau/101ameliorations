@@ -23,8 +23,8 @@ const serviceAreaBboxValueSchema = z
  * Deliberately kept out of `src/api/settings.ts`, which imports `lib/supabase` — that
  * module validates `import.meta.env` at load time (`src/env.ts`), so anything pulling
  * it in fails in a test environment with no `VITE_*` vars set (CI). Every other pure
- * row-mapper in this app lives in `src/types/` for the same reason (see `klashFromRow`
- * in `klash.ts`) — keep this one here too, not back in `api/`. */
+ * row-mapper in this app lives in `src/types/` for the same reason (see `reportFromRow`
+ * in `report.ts`) — keep this one here too, not back in `api/`. */
 export function serviceAreaBboxFromValue(value: unknown): Bbox {
   const parsed = serviceAreaBboxValueSchema.parse(value)
   return {

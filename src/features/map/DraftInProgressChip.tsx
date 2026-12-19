@@ -4,7 +4,7 @@ import { fr } from '../../i18n/fr'
 /** Surfaces an auto-saved report draft (see
  * `docs/plans/ameliorations-3-brouillon.md`) so leaving `/new` — by
  * accident or on purpose — doesn't lose it silently. `?draft=1` carries no
- * behaviour of its own: `NewKlashPage` restores whatever draft it finds
+ * behaviour of its own: `NewReportPage` restores whatever draft it finds
  * whenever it opens without an explicit `?lat=&lng=`, the same as a bare
  * `/new`; the query param only keeps this navigation distinguishable in the
  * URL/history from other ways of reaching the page. */

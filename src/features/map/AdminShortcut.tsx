@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { fr } from '../../i18n/fr'
-import { useTriageCount } from '../admin/useAdminKlashes'
+import { useTriageCount } from '../admin/useAdminReports'
 import { useShowAdminEntryPoints } from '../auth/useShowAdminEntryPoints'
 import { mapControlButtonClassName } from './mapControlButtonStyle'
 import { triageBadgeText } from './triageBadge'

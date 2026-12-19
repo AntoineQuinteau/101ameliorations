@@ -39,12 +39,12 @@ select ok(
 
 -- ---------- table access ----------
 select ok(
-  has_table_privilege('anon', 'public.klashes_public', 'SELECT'),
-  'anon can select from public.klashes_public'
+  has_table_privilege('anon', 'public.reports_public', 'SELECT'),
+  'anon can select from public.reports_public'
 );
 select ok(
-  has_table_privilege('authenticated', 'public.klashes', 'SELECT'),
-  'authenticated can select from public.klashes'
+  has_table_privilege('authenticated', 'public.reports', 'SELECT'),
+  'authenticated can select from public.reports'
 );
 
 -- ---------- deliberately revoked functions must stay closed ----------
@@ -53,8 +53,8 @@ select ok(
   'anon cannot execute delete_my_account'
 );
 select ok(
-  not has_function_privilege('anon', 'public.get_klash_author_contact(uuid)', 'EXECUTE'),
-  'anon cannot execute get_klash_author_contact'
+  not has_function_privilege('anon', 'public.get_report_author_contact(uuid)', 'EXECUTE'),
+  'anon cannot execute get_report_author_contact'
 );
 select ok(
   not has_function_privilege('anon', 'public.purge_author_contact_lookups()', 'EXECUTE'),
@@ -67,10 +67,10 @@ select ok(
 select ok(
   not has_function_privilege(
     'anon',
-    'public.change_klash_status(uuid, public.klash_status, text)',
+    'public.change_report_status(uuid, public.report_status, text)',
     'EXECUTE'
   ),
-  'anon cannot execute change_klash_status'
+  'anon cannot execute change_report_status'
 );
 
 select ok(

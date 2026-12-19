@@ -1,23 +1,23 @@
 import type { Bbox } from '../utils/bbox'
 import { bboxKey } from '../utils/bbox'
 
-export const klashKeys = {
-  all: ['klashes'] as const,
-  bboxes: () => [...klashKeys.all, 'bbox'] as const,
-  bbox: (bbox: Bbox) => [...klashKeys.bboxes(), bboxKey(bbox)] as const,
-  detail: (id: string) => [...klashKeys.all, 'detail', id] as const,
+export const reportKeys = {
+  all: ['reports'] as const,
+  bboxes: () => [...reportKeys.all, 'bbox'] as const,
+  bbox: (bbox: Bbox) => [...reportKeys.bboxes(), bboxKey(bbox)] as const,
+  detail: (id: string) => [...reportKeys.all, 'detail', id] as const,
   // Under `all`, so creating, editing or deleting a report refreshes it too.
-  totalCount: () => [...klashKeys.all, 'totalCount'] as const,
-  byAuthor: (authorId: string) => [...klashKeys.all, 'byAuthor', authorId] as const,
+  totalCount: () => [...reportKeys.all, 'totalCount'] as const,
+  byAuthor: (authorId: string) => [...reportKeys.all, 'byAuthor', authorId] as const,
   nearby: (lat: number, lng: number, radiusM: number) =>
-    [...klashKeys.all, 'nearby', lat, lng, radiusM] as const,
-  photos: (klashId: string) => [...klashKeys.all, 'photos', klashId] as const,
+    [...reportKeys.all, 'nearby', lat, lng, radiusM] as const,
+  photos: (reportId: string) => [...reportKeys.all, 'photos', reportId] as const,
 }
 
 export const confirmationKeys = {
   all: ['confirmations'] as const,
-  mine: (klashId: string, userId: string) =>
-    [...confirmationKeys.all, 'mine', klashId, userId] as const,
+  mine: (reportId: string, userId: string) =>
+    [...confirmationKeys.all, 'mine', reportId, userId] as const,
 }
 
 export const profileKeys = {
@@ -27,20 +27,20 @@ export const profileKeys = {
 
 export const commentKeys = {
   all: ['comments'] as const,
-  byKlash: (klashId: string) => [...commentKeys.all, 'byKlash', klashId] as const,
+  byReport: (reportId: string) => [...commentKeys.all, 'byReport', reportId] as const,
 }
 
 export const statusChangeKeys = {
   all: ['statusChanges'] as const,
-  byKlash: (klashId: string) => [...statusChangeKeys.all, 'byKlash', klashId] as const,
+  byReport: (reportId: string) => [...statusChangeKeys.all, 'byReport', reportId] as const,
 }
 
-export const adminKlashKeys = {
-  all: ['adminKlashes'] as const,
+export const adminReportKeys = {
+  all: ['adminReports'] as const,
   list: (filtersKey: string, sortKey: string, page: number) =>
-    [...adminKlashKeys.all, 'list', filtersKey, sortKey, page] as const,
-  triage: () => [...adminKlashKeys.all, 'triage'] as const,
-  triageCount: () => [...adminKlashKeys.all, 'triageCount'] as const,
+    [...adminReportKeys.all, 'list', filtersKey, sortKey, page] as const,
+  triage: () => [...adminReportKeys.all, 'triage'] as const,
+  triageCount: () => [...adminReportKeys.all, 'triageCount'] as const,
 }
 
 export const settingsKeys = {

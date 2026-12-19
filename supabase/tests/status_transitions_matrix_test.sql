@@ -1,17 +1,17 @@
--- Exhaustive matrix of can_change_klash_status() (spec §3): every
--- role x from x to combination of the user_role and klash_status enums is
+-- Exhaustive matrix of can_change_report_status() (spec §3): every
+-- role x from x to combination of the user_role and report_status enums is
 -- checked, not just a few spot checks. Run with `npx supabase test db`.
 --
 -- The list between the BEGIN/END markers is also read by
--- src/lib/klashTransitions.test.ts, which checks the UI mirror
--- (src/lib/klashTransitions.ts) against it: edit the list in this file only.
+-- src/lib/reportTransitions.test.ts, which checks the UI mirror
+-- (src/lib/reportTransitions.ts) against it: edit the list in this file only.
 begin;
 select plan(1);
 
 create temp table allowed_transitions (
   role        public.user_role,
-  from_status public.klash_status,
-  to_status   public.klash_status
+  from_status public.report_status,
+  to_status   public.report_status
 );
 
 -- BEGIN allowed transitions
@@ -37,12 +37,12 @@ insert into allowed_transitions (role, from_status, to_status) values
 select results_eq(
   $$ select r, f, t
        from unnest(enum_range(null::public.user_role)) r,
-            unnest(enum_range(null::public.klash_status)) f,
-            unnest(enum_range(null::public.klash_status)) t
-      where public.can_change_klash_status(r, f, t)
+            unnest(enum_range(null::public.report_status)) f,
+            unnest(enum_range(null::public.report_status)) t
+      where public.can_change_report_status(r, f, t)
       order by 1, 2, 3 $$,
   $$ select role, from_status, to_status from allowed_transitions order by 1, 2, 3 $$,
-  'can_change_klash_status allows exactly the listed transitions');
+  'can_change_report_status allows exactly the listed transitions');
 
 select * from finish();
 rollback;

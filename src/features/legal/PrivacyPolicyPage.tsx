@@ -2,7 +2,7 @@ import { fr } from '../../i18n/fr'
 import { BackLink } from '../../components/BackLink'
 
 /** Politique de confidentialité (spec §9 step 9). Documents what §2 requires
- * be disclosed here specifically: the get_klash_author_contact lookup and
+ * be disclosed here specifically: the get_report_author_contact lookup and
  * its audit trail (fr.legal.privacy.whoSeesWhat). */
 export function PrivacyPolicyPage() {
   const t = fr.legal.privacy

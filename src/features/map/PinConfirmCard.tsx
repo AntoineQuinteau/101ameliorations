@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 /** Bottom sheet shown after a candidate point is picked on the map (click or
  * long-press, spec §6.1): confirm to go to `/new` at that point, or dismiss.
  * Same "sibling of MapContainer, not a Leaflet popup" pattern as
- * `KlashPreviewCard`. */
+ * `ReportPreviewCard`. */
 export function PinConfirmCard({
   onConfirm,
   onCancel,

@@ -193,7 +193,7 @@ export const fr = {
       cancel: 'Annuler',
       noTransitionsAvailable: 'Aucun changement de statut disponible pour votre rôle.',
     },
-    editKlash: 'Modifier',
+    editReport: 'Modifier',
     edit: {
       title: 'Modifier le signalement',
       submit: 'Enregistrer',
@@ -213,9 +213,9 @@ export const fr = {
       removePhotoConfirm: 'Supprimer cette photo ?',
       removePhotoError: 'Impossible de supprimer cette photo.',
     },
-    deleteKlash: 'Supprimer',
-    deleteKlashConfirm: 'Supprimer définitivement ce signalement ?',
-    deleteKlashError: 'Impossible de supprimer ce signalement.',
+    deleteReport: 'Supprimer',
+    deleteReportConfirm: 'Supprimer définitivement ce signalement ?',
+    deleteReportError: 'Impossible de supprimer ce signalement.',
     deleting: 'Suppression…',
     share: 'Partager',
     shareTitle: (title: string) => `${title} — 101améliorations`,
@@ -302,9 +302,9 @@ export const fr = {
   },
   me: {
     title: 'Mon espace',
-    myKlashes: 'Mes signalements',
-    myKlashesEmpty: "Vous n'avez pas encore fait de signalement.",
-    myKlashesEmptyCta: 'Voir la carte',
+    myReports: 'Mes signalements',
+    myReportsEmpty: "Vous n'avez pas encore fait de signalement.",
+    myReportsEmptyCta: 'Voir la carte',
     loadError: 'Impossible de charger vos signalements.',
     roleLabel: 'Rôle',
     adminLink: "Accéder à l'administration",
@@ -325,7 +325,7 @@ export const fr = {
       error: 'Impossible de supprimer votre compte.',
     },
   },
-  newKlash: {
+  newReport: {
     title: 'Signaler un problème',
     cancel: 'Annuler',
     draft: {
@@ -425,7 +425,7 @@ export const fr = {
     },
     accessDenied: "Vous n'avez pas accès à cette page.",
     tabs: {
-      klashes: 'Signalements',
+      reports: 'Signalements',
       triage: 'À trier',
       roles: 'Rôles',
     },
@@ -603,10 +603,10 @@ export const fr = {
       scans: 'Scans',
       signups: 'Inscriptions',
       installs: 'Installations',
-      klashes: 'Signalements',
+      reports: 'Signalements',
       scansToSignups: 'Scans → inscriptions',
       signupsToInstalls: 'Inscriptions → installations',
-      klashesPerSignup: 'Signalements / inscription',
+      reportsPerSignup: 'Signalements / inscription',
     },
     results: {
       bySource: 'Par émetteur',
@@ -617,7 +617,7 @@ export const fr = {
       inactive: '(désactivé)',
       empty: 'Aucune donnée pour le moment.',
       loadError: 'Impossible de charger les statistiques.',
-      klashesHint: 'Signalements : ceux des comptes venus de ce canal, hors rejetés et doublons.',
+      reportsHint: 'Signalements : ceux des comptes venus de ce canal, hors rejetés et doublons.',
     },
   },
   pwa: {

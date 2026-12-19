@@ -168,19 +168,19 @@ describe('buildMigrationSql', () => {
   )
   const sql = buildMigrationSql(rows, 2026, '2026-10-16')
 
-  it('replaces the table then refreshes the klashes, in that order', () => {
+  it('replaces the table then refreshes the reports, in that order', () => {
     expect(sql.indexOf('delete from public.communes;')).toBeLessThan(
       sql.indexOf('insert into public.communes'),
     )
     expect(sql.indexOf('insert into public.communes')).toBeLessThan(
-      sql.indexOf('select public.refresh_klash_admin_areas();'),
+      sql.indexOf('select public.refresh_report_admin_areas();'),
     )
   })
 
-  it('repairs invalid outlines before refreshing the klashes', () => {
+  it('repairs invalid outlines before refreshing the reports', () => {
     expect(sql.indexOf('st_makevalid')).toBeGreaterThan(sql.indexOf('insert into public.communes'))
     expect(sql.indexOf('st_makevalid')).toBeLessThan(
-      sql.indexOf('select public.refresh_klash_admin_areas();'),
+      sql.indexOf('select public.refresh_report_admin_areas();'),
     )
   })
 

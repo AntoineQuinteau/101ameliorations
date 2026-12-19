@@ -23,7 +23,7 @@ export function formatDate(isoDate: string): string {
 
 /** Same as `formatDate`, with the time appended (e.g. "8 septembre 2026 à
  * 14:32") — used for the draft-resume prompt, where "when was this saved"
- * matters more than it does for a klash's creation date. */
+ * matters more than it does for a report's creation date. */
 export function formatDateTime(isoDate: string): string {
   return dateTimeFormatter.format(new Date(isoDate))
 }

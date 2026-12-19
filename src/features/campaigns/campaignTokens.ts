@@ -44,7 +44,7 @@ export function shortUrl(origin: string, slug: string): string {
 }
 
 /** `numerator / denominator` as a ratio (0..1 for a conversion, may exceed 1
- * for klashes per sign-up), or null when undefined. */
+ * for reports per sign-up), or null when undefined. */
 export function conversionRate(numerator: number, denominator: number): number | null {
   return denominator > 0 ? numerator / denominator : null
 }
@@ -62,7 +62,7 @@ export interface StatTotals {
   scans: number
   signups: number
   installs: number
-  klashes: number
+  reports: number
 }
 
 export interface StatGroup extends StatTotals {
@@ -77,11 +77,11 @@ export function groupStats(
   const groups = new Map<string, StatGroup>()
   for (const row of rows) {
     const key = keyOf(row)
-    const group = groups.get(key) ?? { key, scans: 0, signups: 0, installs: 0, klashes: 0 }
+    const group = groups.get(key) ?? { key, scans: 0, signups: 0, installs: 0, reports: 0 }
     group.scans += row.scans
     group.signups += row.signups
     group.installs += row.installs
-    group.klashes += row.klashes
+    group.reports += row.reports
     groups.set(key, group)
   }
   return [...groups.values()]

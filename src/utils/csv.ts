@@ -1,8 +1,8 @@
-import type { ExportKlash } from '../types/klash'
+import type { ExportReport } from '../types/report'
 
 // snake_case, matching the database's own naming, rather than the app's
 // camelCase: this file is read by people and tools outside this codebase.
-const COLUMNS: Array<{ key: keyof ExportKlash; header: string }> = [
+const COLUMNS: Array<{ key: keyof ExportReport; header: string }> = [
   { key: 'id', header: 'id' },
   { key: 'lat', header: 'lat' },
   { key: 'lng', header: 'lng' },
@@ -39,7 +39,7 @@ function escapeCsvField(value: string | number | null): string {
 }
 
 /** Builds an RFC 4180 CSV from export rows (spec §6.7). */
-export function toCsv(rows: ExportKlash[]): string {
+export function toCsv(rows: ExportReport[]): string {
   const header = COLUMNS.map((column) => column.header).join(',')
   const lines = rows.map((row) =>
     COLUMNS.map((column) => escapeCsvField(row[column.key])).join(','),

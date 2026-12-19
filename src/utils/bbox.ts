@@ -30,7 +30,7 @@ export function expandBbox(bbox: Bbox, factor: number): Bbox {
  * Mins round down and maxes round up rather than every bound rounding to nearest: at 2
  * decimals the grid is ~1.1 km, so a viewport narrower than that (zoom >= 17 on a phone,
  * >= 18 on a desktop) had both bounds land on the same value, producing a zero-area bbox
- * that matched no klash at all — the map went empty at high zoom. Snapping outwards can
+ * that matched no report at all — the map went empty at high zoom. Snapping outwards can
  * only ever grow the box, never close it. */
 export function roundBbox(bbox: Bbox, decimals: number): Bbox {
   const factor = 10 ** decimals

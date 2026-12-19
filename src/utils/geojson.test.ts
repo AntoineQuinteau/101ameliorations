@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { toGeoJson } from './geojson'
-import type { ExportKlash } from '../types/klash'
+import type { ExportReport } from '../types/report'
 
-function makeKlash(overrides: Partial<ExportKlash> = {}): ExportKlash {
+function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
   return {
     id: 'k1',
     lat: 43.49,
@@ -34,7 +34,7 @@ describe('toGeoJson', () => {
   })
 
   it('orders coordinates as [lng, lat], not [lat, lng]', () => {
-    const geojson = toGeoJson([makeKlash({ lat: 43.49, lng: -1.47 })])
+    const geojson = toGeoJson([makeReport({ lat: 43.49, lng: -1.47 })])
     expect(geojson.features[0].geometry).toEqual({
       type: 'Point',
       coordinates: [-1.47, 43.49],
@@ -42,36 +42,36 @@ describe('toGeoJson', () => {
   })
 
   it('carries every non-geometry field into properties', () => {
-    const klash = makeKlash({ title: 'Trou profond', confirmationsCount: 3 })
-    const geojson = toGeoJson([klash])
+    const report = makeReport({ title: 'Trou profond', confirmationsCount: 3 })
+    const geojson = toGeoJson([report])
     expect(geojson.features[0].properties).toEqual({
-      id: klash.id,
-      inseeCode: klash.inseeCode,
-      communeName: klash.communeName,
-      epciSiren: klash.epciSiren,
-      epciName: klash.epciName,
-      category: klash.category,
-      importance: klash.importance,
-      status: klash.status,
+      id: report.id,
+      inseeCode: report.inseeCode,
+      communeName: report.communeName,
+      epciSiren: report.epciSiren,
+      epciName: report.epciName,
+      category: report.category,
+      importance: report.importance,
+      status: report.status,
       title: 'Trou profond',
-      description: klash.description,
-      duplicateOf: klash.duplicateOf,
+      description: report.description,
+      duplicateOf: report.duplicateOf,
       confirmationsCount: 3,
-      commentsCount: klash.commentsCount,
-      createdAt: klash.createdAt,
-      updatedAt: klash.updatedAt,
-      resolvedAt: klash.resolvedAt,
+      commentsCount: report.commentsCount,
+      createdAt: report.createdAt,
+      updatedAt: report.updatedAt,
+      resolvedAt: report.resolvedAt,
     })
   })
 
   it('does not leak lat/lng into properties', () => {
-    const geojson = toGeoJson([makeKlash()])
+    const geojson = toGeoJson([makeReport()])
     expect(geojson.features[0].properties).not.toHaveProperty('lat')
     expect(geojson.features[0].properties).not.toHaveProperty('lng')
   })
 
   it('produces one feature per row, in order', () => {
-    const geojson = toGeoJson([makeKlash({ id: 'a' }), makeKlash({ id: 'b' })])
+    const geojson = toGeoJson([makeReport({ id: 'a' }), makeReport({ id: 'b' })])
     expect(geojson.features.map((f) => f.properties.id)).toEqual(['a', 'b'])
   })
 })

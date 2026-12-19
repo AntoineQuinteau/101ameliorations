@@ -1,22 +1,22 @@
-import type { ExportKlash } from '../types/klash'
+import type { ExportReport } from '../types/report'
 
-export interface KlashGeoJsonFeature {
+export interface ReportGeoJsonFeature {
   type: 'Feature'
   geometry: { type: 'Point'; coordinates: [number, number] }
-  properties: Omit<ExportKlash, 'lat' | 'lng'>
+  properties: Omit<ExportReport, 'lat' | 'lng'>
 }
 
-export interface KlashGeoJsonFeatureCollection {
+export interface ReportGeoJsonFeatureCollection {
   type: 'FeatureCollection'
-  features: KlashGeoJsonFeature[]
+  features: ReportGeoJsonFeature[]
 }
 
 /** Builds a GeoJSON FeatureCollection from export rows (spec §6.7).
  * GeoJSON coordinates are always `[longitude, latitude]` — the reverse of
- * this app's own `lat`/`lng` naming, and of `klashes_public`'s column
+ * this app's own `lat`/`lng` naming, and of `reports_public`'s column
  * order — so this is the one place that ordering needs to be gotten right
  * explicitly. */
-export function toGeoJson(rows: ExportKlash[]): KlashGeoJsonFeatureCollection {
+export function toGeoJson(rows: ExportReport[]): ReportGeoJsonFeatureCollection {
   return {
     type: 'FeatureCollection',
     features: rows.map(({ lat, lng, ...properties }) => ({

@@ -193,7 +193,7 @@ export function selectCommunes(communes: CommuneInput[], area: Bbox): CommuneRow
 }
 
 /** The data migration: replaces the whole `communes` table with one COG
- * vintage, then recomputes every klash's area from it. */
+ * vintage, then recomputes every report's area from it. */
 export function buildMigrationSql(
   rows: CommuneRow[],
   cogYear: number,
@@ -225,8 +225,8 @@ export function buildMigrationSql(
     `   set geom = extensions.st_multi(extensions.st_collectionextract(extensions.st_makevalid(geom), 3))`,
     ` where not extensions.st_isvalid(geom);`,
     ``,
-    `-- Existing klashes get their area from the new vintage.`,
-    `select public.refresh_klash_admin_areas();`,
+    `-- Existing reports get their area from the new vintage.`,
+    `select public.refresh_report_admin_areas();`,
     ``,
   ].join('\n')
 }

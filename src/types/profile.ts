@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { Constants } from './database'
 
 // Built from the generated database enum (src/types/database.ts), same
-// rationale as klashStatusSchema etc. in src/types/klash.ts.
+// rationale as reportStatusSchema etc. in src/types/report.ts.
 export const userRoleSchema = z.enum(Constants.public.Enums.user_role)
 export type UserRole = z.infer<typeof userRoleSchema>
 

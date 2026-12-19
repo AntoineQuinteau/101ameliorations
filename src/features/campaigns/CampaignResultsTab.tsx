@@ -14,8 +14,8 @@ import {
 import { matchesLinkFilters, noLinkFilters, type LinkFilters } from './linkFilters'
 import { useCampaignStats } from './useCampaigns'
 
-/** `/campaigns` "Résultats" tab, read-only: scans → sign-ups → installs → klashes,
- * the two conversion rates and klashes per sign-up, in three tables: per emitter,
+/** `/campaigns` "Résultats" tab, read-only: scans → sign-ups → installs → reports,
+ * the two conversion rates and reports per sign-up, in three tables: per emitter,
  * per campaign and per link. The per-emitter and per-campaign tables include the
  * attributions that match no link (direct, referral...). */
 export function CampaignResultsTab() {
@@ -42,7 +42,7 @@ export function CampaignResultsTab() {
           </select>
         </label>
         <p className="text-xs text-neutral-500">{fr.campaigns.touch.hint}</p>
-        <p className="text-xs text-neutral-500">{fr.campaigns.results.klashesHint}</p>
+        <p className="text-xs text-neutral-500">{fr.campaigns.results.reportsHint}</p>
       </div>
 
       {stats.isPending && <Spinner />}
@@ -81,7 +81,7 @@ export function CampaignResultsTab() {
                 scans: row.scans,
                 signups: row.signups,
                 installs: row.installs,
-                klashes: row.klashes,
+                reports: row.reports,
               }))}
           >
             <CampaignLinkFilters links={links} value={filters} onChange={setFilters} />
@@ -128,10 +128,10 @@ function StatsTable({
                 <NumberHeader>{fr.campaigns.stats.scans}</NumberHeader>
                 <NumberHeader>{fr.campaigns.stats.signups}</NumberHeader>
                 <NumberHeader>{fr.campaigns.stats.installs}</NumberHeader>
-                <NumberHeader>{fr.campaigns.stats.klashes}</NumberHeader>
+                <NumberHeader>{fr.campaigns.stats.reports}</NumberHeader>
                 <NumberHeader>{fr.campaigns.stats.scansToSignups}</NumberHeader>
                 <NumberHeader>{fr.campaigns.stats.signupsToInstalls}</NumberHeader>
-                <NumberHeader>{fr.campaigns.stats.klashesPerSignup}</NumberHeader>
+                <NumberHeader>{fr.campaigns.stats.reportsPerSignup}</NumberHeader>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200">
@@ -148,10 +148,10 @@ function StatsTable({
                   <NumberCell>{row.scans}</NumberCell>
                   <NumberCell>{row.signups}</NumberCell>
                   <NumberCell>{row.installs}</NumberCell>
-                  <NumberCell>{row.klashes}</NumberCell>
+                  <NumberCell>{row.reports}</NumberCell>
                   <NumberCell>{formatRate(conversionRate(row.signups, row.scans))}</NumberCell>
                   <NumberCell>{formatRate(conversionRate(row.installs, row.signups))}</NumberCell>
-                  <NumberCell>{formatAverage(conversionRate(row.klashes, row.signups))}</NumberCell>
+                  <NumberCell>{formatAverage(conversionRate(row.reports, row.signups))}</NumberCell>
                 </tr>
               ))}
             </tbody>

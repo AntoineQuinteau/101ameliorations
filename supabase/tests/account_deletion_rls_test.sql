@@ -2,7 +2,7 @@
 -- sentinel (step 9, spec §6.5 RGPD account deletion). Run with
 -- `npx supabase test db`.
 --
--- Self-contained: creates its own auth.users, klashes, klash_photos,
+-- Self-contained: creates its own auth.users, reports, report_photos,
 -- comments, confirmations and status_changes fixtures inside this
 -- transaction, so it also passes against a database reset with `--no-seed`
 -- (as CI does). Uses a UUID range disjoint from the seed's 10000000-...
@@ -14,8 +14,8 @@ select plan(21);
 
 -- Fixtures: a plain user who deletes their account (the main case), an
 -- authority who also deletes their own account (the C.2 regression case —
--- guard_klash_authority_columns previously blocked this), and a second user
--- whose confirmation is what makes the deleting user's klash's
+-- guard_report_authority_columns previously blocked this), and a second user
+-- whose confirmation is what makes the deleting user's report's
 -- confirmations_count non-trivial to check.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -52,61 +52,61 @@ update public.profiles set role = 'authority'
  where id = '22222222-0000-4000-8000-000000000004';
 alter table public.profiles enable trigger profiles_guard_role;
 
--- The deleting user's klash, one photo on it, a hidden comment they left,
+-- The deleting user's report, one photo on it, a hidden comment they left,
 -- and a status_changes row recording a moderator action on it (changed_by
 -- deliberately the deleting user themselves, to exercise that
 -- reassignment).
-insert into public.klashes (id, author_id, location, category, importance, title)
+insert into public.reports (id, author_id, location, category, importance, title)
 values
   ('22222222-1111-4000-8000-000000000001',
    '22222222-0000-4000-8000-000000000001',
    extensions.st_setsrid(extensions.st_makepoint(-1.47, 43.49), 4326)::extensions.geography,
-   'category_1', 'medium', 'Klash test account deletion');
+   'category_1', 'medium', 'Report test account deletion');
 
-insert into public.klash_photos (id, klash_id, author_id, storage_path)
+insert into public.report_photos (id, report_id, author_id, storage_path)
 values
   ('22222222-2222-4000-8000-000000000001',
    '22222222-1111-4000-8000-000000000001',
    '22222222-0000-4000-8000-000000000001',
    '22222222-1111-4000-8000-000000000001/photo.jpg');
 
-insert into public.comments (id, klash_id, author_id, body, hidden)
+insert into public.comments (id, report_id, author_id, body, hidden)
 values
   ('22222222-3333-4000-8000-000000000001',
    '22222222-1111-4000-8000-000000000001',
    '22222222-0000-4000-8000-000000000001',
    'Commentaire test', true);
 
-insert into public.status_changes (id, klash_id, changed_by, from_status, to_status)
+insert into public.status_changes (id, report_id, changed_by, from_status, to_status)
 values
   ('22222222-4444-4000-8000-000000000001',
    '22222222-1111-4000-8000-000000000001',
    '22222222-0000-4000-8000-000000000001',
    'new', 'new');
 
--- The authority's own klash, for the C.2 regression case.
-insert into public.klashes (id, author_id, location, category, importance, title)
+-- The authority's own report, for the C.2 regression case.
+insert into public.reports (id, author_id, location, category, importance, title)
 values
   ('22222222-1111-4000-8000-000000000002',
    '22222222-0000-4000-8000-000000000004',
    extensions.st_setsrid(extensions.st_makepoint(-1.47, 43.49), 4326)::extensions.geography,
-   'category_1', 'medium', 'Klash test authority self deletion');
+   'category_1', 'medium', 'Report test authority self deletion');
 reset role;
 
--- A non-author confirms the deleting user's klash, so confirmations_count
+-- A non-author confirms the deleting user's report, so confirmations_count
 -- starts at 1 and the deletion's decrement can be checked.
 select set_config('request.jwt.claims',
   '{"sub":"22222222-0000-4000-8000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
 select lives_ok(
-  $$ insert into public.confirmations (klash_id, user_id)
+  $$ insert into public.confirmations (report_id, user_id)
      values ('22222222-1111-4000-8000-000000000001',
              '22222222-0000-4000-8000-000000000002') $$,
-  'setup: a confirmer confirms the deleting user''s klash'
+  'setup: a confirmer confirms the deleting user''s report'
 );
 
 -- 1. anon cannot call the RPC at all. Blocked at the grant layer, mirroring
--- change_klash_status's own anon test.
+-- change_report_status's own anon test.
 reset role;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
@@ -139,7 +139,7 @@ select lives_ok(
 
 -- Remaining assertions read data written by the RPC; switch to postgres so
 -- they are not themselves filtered by RLS (author_contact_lookups-style
--- narrow policies do not apply here, but klashes/comments/photos visibility
+-- narrow policies do not apply here, but reports/comments/photos visibility
 -- should not be what's under test in these checks).
 set local role postgres;
 
@@ -155,17 +155,17 @@ select is_empty(
   '5. the deleted user''s profiles row cascaded away'
 );
 
--- 6. their klash still exists, author_id now the sentinel.
+-- 6. their report still exists, author_id now the sentinel.
 select is(
-  (select author_id from public.klashes
+  (select author_id from public.reports
     where id = '22222222-1111-4000-8000-000000000001'),
   '00000000-0000-4000-8000-000000000001'::uuid,
-  '6. the deleted user''s klash survives, reassigned to the sentinel'
+  '6. the deleted user''s report survives, reassigned to the sentinel'
 );
 
--- 7. their klash_photos row survives, reassigned.
+-- 7. their report_photos row survives, reassigned.
 select is(
-  (select author_id from public.klash_photos
+  (select author_id from public.report_photos
     where id = '22222222-2222-4000-8000-000000000001'),
   '00000000-0000-4000-8000-000000000001'::uuid,
   '7. the deleted user''s photo survives, reassigned to the sentinel'
@@ -202,19 +202,19 @@ select is_empty(
   '10. the deleted user''s confirmations are gone'
 );
 
--- 11. the confirmed klash's confirmations_count decremented correctly (the
+-- 11. the confirmed report's confirmations_count decremented correctly (the
 -- confirmer's own confirmation is untouched; only the deleting user's own
 -- confirmation, if any, would have moved the count -- here the count should
 -- simply reflect the surviving confirmer's +1).
 select is(
-  (select confirmations_count from public.klashes
+  (select confirmations_count from public.reports
     where id = '22222222-1111-4000-8000-000000000001'),
   1,
   '11. confirmations_count still reflects the surviving confirmation'
 );
 
 -- 12. an authority can delete their own account (the exact case that raised
--- 'an authority can only change a klash status' before C.2).
+-- 'an authority can only change a report status' before C.2).
 select set_config('request.jwt.claims',
   '{"sub":"22222222-0000-4000-8000-000000000004","role":"authenticated"}', true);
 set local role authenticated;
@@ -224,10 +224,10 @@ select lives_ok(
 );
 set local role postgres;
 select is(
-  (select author_id from public.klashes
+  (select author_id from public.reports
     where id = '22222222-1111-4000-8000-000000000002'),
   '00000000-0000-4000-8000-000000000001'::uuid,
-  '12b. the authority''s klash survives, reassigned to the sentinel'
+  '12b. the authority''s report survives, reassigned to the sentinel'
 );
 
 -- 13. the sentinel profile's display_name is "Compte supprimé" and its role
@@ -273,8 +273,8 @@ select throws_ok(
 
 -- 16. the anonymising_account GUC is left 'off' after the RPC returns, so a
 -- later direct author_id update in the same transaction is still rejected
--- by guard_klash_system_columns -- mirroring klash_lifecycle_test.sql's own
--- check that app.status_change isn't left open after change_klash_status.
+-- by guard_report_system_columns -- mirroring report_lifecycle_test.sql's own
+-- check that app.status_change isn't left open after change_report_status.
 select is(
   coalesce(current_setting('app.anonymising_account', true), 'off'),
   'off',
@@ -282,9 +282,9 @@ select is(
 );
 set local role postgres;
 select throws_ok(
-  $$ update public.klashes set author_id = '22222222-0000-4000-8000-000000000002'
+  $$ update public.reports set author_id = '22222222-0000-4000-8000-000000000002'
       where id = '22222222-1111-4000-8000-000000000001' $$,
-  'klash identity, counters and timestamps are maintained by the database',
+  'report identity, counters and timestamps are maintained by the database',
   '16b. a direct author_id update after the RPC still raises'
 );
 

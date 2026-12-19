@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { filtersFromSearchParams, filtersToSearchParams } from './filterParams'
-import { defaultFilters, type KlashFilters } from './klashFilters'
+import { defaultFilters, type ReportFilters } from './reportFilters'
 
 describe('filtersToSearchParams', () => {
   it('produces no params for the default filters', () => {
@@ -9,7 +9,7 @@ describe('filtersToSearchParams', () => {
   })
 
   it('writes only the dimensions that narrow something', () => {
-    const filters: KlashFilters = { ...defaultFilters, categories: ['category_1'] }
+    const filters: ReportFilters = { ...defaultFilters, categories: ['category_1'] }
     const params = filtersToSearchParams(filters)
     expect(params.get('category')).toBe('category_1')
     expect(params.has('importance')).toBe(false)
@@ -24,7 +24,7 @@ describe('filtersFromSearchParams', () => {
   })
 
   it('round-trips a non-default filter set through the URL', () => {
-    const original: KlashFilters = {
+    const original: ReportFilters = {
       categories: ['category_1', 'category_3'],
       importances: ['high'],
       statuses: ['new', 'in_progress'],

@@ -11,7 +11,7 @@ import { staffEmail } from './support/staff'
  * rows are the new ones. */
 async function reloadListing(page: Page, action: () => Promise<unknown>): Promise<void> {
   const response = page.waitForResponse(
-    (res) => res.request().method() === 'GET' && res.url().includes('/rest/v1/klashes_public'),
+    (res) => res.request().method() === 'GET' && res.url().includes('/rest/v1/reports_public'),
   )
   // Not awaited if `action` throws: mark it handled so it can't surface later.
   response.catch(() => {})
@@ -33,30 +33,30 @@ function historySteps(page: Page) {
 }
 
 /**
- * Opens `/admin`'s klash listing (table or cards), filters to `status = new`, jumps to the
+ * Opens `/admin`'s report listing (table or cards), filters to `status = new`, jumps to the
  * LAST page, and returns the `/k/:id` URL of the Nth-from-the-end matching
- * klash via its title link.
+ * report via its title link.
  *
  * Uses the admin table rather than the "à trier" triage queue
- * (spec §6.6): the queue only lists klashs `new` for more than 7 days
+ * (spec §6.6): the queue only lists reports `new` for more than 7 days
  * (src/features/admin/TriageQueue.tsx), which the seed data may or may not
  * satisfy depending on when it was last generated — the table's status
  * filter has no such age dependency and the seed always has plenty of
- * `new` klashs (~630 seeded, spec §2 step-2 acceptance criterion).
+ * `new` reports (~630 seeded, spec §2 step-2 acceptance criterion).
  *
  * The last page specifically, not the first: the table sorts newest first,
- * so the first page is exactly where a klash created moments ago by
- * create-klash.spec.ts (running concurrently, spec §9's Playwright suite
+ * so the first page is exactly where a report created moments ago by
+ * create-report.spec.ts (running concurrently, spec §9's Playwright suite
  * has no ordering between files) would land — this collided in practice,
- * with this spec re-triaging a klash create-klash.spec.ts had just created
- * and was still asserting against. The oldest `new` klashes (the seed data,
+ * with this spec re-triaging a report create-report.spec.ts had just created
+ * and was still asserting against. The oldest `new` reports (the seed data,
  * generated well before any test run) are never a moving target.
  */
-async function findNewKlashUrl(page: Page, indexFromEnd: number): Promise<string> {
+async function findNewReportUrl(page: Page, indexFromEnd: number): Promise<string> {
   await page.goto('/admin')
   await reloadListing(page, () => page.getByLabel('Statut').selectOption('new'))
 
-  // One link per klash in either layout: a table row from 768px, a card
+  // One link per report in either layout: a table row from 768px, a card
   // below (both are in the DOM, CSS shows one — hence `:visible`).
   const rows = page.locator('a[href^="/k/"]:visible')
   await expect(rows.first()).toBeVisible()
@@ -81,21 +81,21 @@ async function findNewKlashUrl(page: Page, indexFromEnd: number): Promise<string
   const index = count - 1 - indexFromEnd
   if (index < 0) {
     throw new Error(
-      `Last page of 'new' klashes has only ${count} rows, need index ${indexFromEnd} from the end`,
+      `Last page of 'new' reports has only ${count} rows, need index ${indexFromEnd} from the end`,
     )
   }
   const href = await rows.nth(index).getAttribute('href')
-  if (!href) throw new Error(`No href on row ${index} of the admin klash listing's last page`)
+  if (!href) throw new Error(`No href on row ${index} of the admin report listing's last page`)
   return href
 }
 
 test.describe('lifecycle', () => {
-  test('moderator triages a new klash to rejected', async ({ page }) => {
+  test('moderator triages a new report to rejected', async ({ page }) => {
     await page.goto('/login')
     await loginAs(page, staffEmail('moderator'))
 
-    const klashUrl = await findNewKlashUrl(page, 0)
-    await page.goto(klashUrl)
+    const reportUrl = await findNewReportUrl(page, 0)
+    await page.goto(reportUrl)
 
     await expect(headerBadges(page).getByText('Nouveau', { exact: true })).toBeVisible()
 
@@ -117,15 +117,15 @@ test.describe('lifecycle', () => {
     await expect(steps.nth(1).getByText('E2E : rejeté par le test lifecycle.')).toBeVisible()
   })
 
-  test('authority acknowledges a new klash', async ({ page }) => {
+  test('authority acknowledges a new report', async ({ page }) => {
     await page.goto('/login')
     await loginAs(page, staffEmail('authority'))
 
-    // A different klash than the moderator test above, to avoid the two
+    // A different report than the moderator test above, to avoid the two
     // tests racing to change the same row's status (each finds its own
-    // "first new klash" independently and could otherwise collide).
-    const klashUrl = await findNewKlashUrl(page, 1)
-    await page.goto(klashUrl)
+    // "first new report" independently and could otherwise collide).
+    const reportUrl = await findNewReportUrl(page, 1)
+    await page.goto(reportUrl)
 
     await expect(headerBadges(page).getByText('Nouveau', { exact: true })).toBeVisible()
 

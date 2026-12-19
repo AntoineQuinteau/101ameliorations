@@ -5,9 +5,9 @@ import { fr } from './fr'
 // Every value of a database enum needs a French label, and a label for a
 // value that no longer exists is dead text: the keys must match exactly.
 const labelled = {
-  klash_category: fr.category,
-  klash_importance: fr.importance,
-  klash_status: fr.status,
+  report_category: fr.category,
+  report_importance: fr.importance,
+  report_status: fr.status,
   user_role: fr.role,
   campaign_medium: fr.campaigns.medium,
 } as const

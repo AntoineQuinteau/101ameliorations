@@ -3,18 +3,18 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
 import { formatDate } from '../../utils/formatDate'
-import { AdminKlashCardLink } from './AdminKlashCardLink'
-import { useTriageQueue } from './useAdminKlashes'
+import { AdminReportCardLink } from './AdminReportCardLink'
+import { useTriageQueue } from './useAdminReports'
 
 function ageInDays(createdAt: string): number {
   return Math.floor((Date.now() - new Date(createdAt).getTime()) / (24 * 60 * 60 * 1000))
 }
 
-/** "À trier" queue (spec §6.6): klashs `new` for more than `TRIAGE_AGE_DAYS` days, with no
+/** "À trier" queue (spec §6.6): reports `new` for more than `TRIAGE_AGE_DAYS` days, with no
  * moderator/authority action yet. Self-contained, like StatusHistory/
  * CommentList: owns its own query and loading/error/empty states. */
 export function TriageQueue() {
-  const { data: klashes, isLoading, isError, refetch } = useTriageQueue()
+  const { data: reports, isLoading, isError, refetch } = useTriageQueue()
 
   return (
     <div className="flex flex-col gap-3">
@@ -23,25 +23,28 @@ export function TriageQueue() {
       {isLoading && <Spinner />}
       {isError && <ErrorMessage message={fr.admin.triage.loadError} onRetry={() => refetch()} />}
 
-      {klashes && klashes.length === 0 && (
+      {reports && reports.length === 0 && (
         <p className="text-sm text-neutral-500">{fr.admin.triage.empty(TRIAGE_AGE_DAYS)}</p>
       )}
 
-      {klashes && klashes.length > 0 && (
+      {reports && reports.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {klashes.map((klash) => (
-            <li key={klash.id}>
-              <AdminKlashCardLink klashId={klash.id} className="items-center justify-between gap-3">
+          {reports.map((report) => (
+            <li key={report.id}>
+              <AdminReportCardLink
+                reportId={report.id}
+                className="items-center justify-between gap-3"
+              >
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="text-sm font-medium break-words text-neutral-900">
-                    {klash.title}
+                    {report.title}
                   </span>
-                  <span className="text-xs text-neutral-500">{formatDate(klash.createdAt)}</span>
+                  <span className="text-xs text-neutral-500">{formatDate(report.createdAt)}</span>
                 </div>
                 <span className="shrink-0 text-xs whitespace-nowrap text-neutral-500">
-                  {fr.admin.triage.ageInDays(ageInDays(klash.createdAt))}
+                  {fr.admin.triage.ageInDays(ageInDays(report.createdAt))}
                 </span>
-              </AdminKlashCardLink>
+              </AdminReportCardLink>
             </li>
           ))}
         </ul>

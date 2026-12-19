@@ -1,5 +1,5 @@
 import type { UserRole } from '../../types/profile'
-import { canAccessAdmin } from '../../lib/klashPermissions'
+import { canAccessAdmin } from '../../lib/reportPermissions'
 import { useAuth } from './useAuth'
 import { useProfile } from './useProfile'
 

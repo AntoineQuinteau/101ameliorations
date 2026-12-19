@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { toCsv } from './csv'
-import type { ExportKlash } from '../types/klash'
+import type { ExportReport } from '../types/report'
 
-function makeKlash(overrides: Partial<ExportKlash> = {}): ExportKlash {
+function makeReport(overrides: Partial<ExportReport> = {}): ExportReport {
   return {
     id: 'k1',
     lat: 43.49,
@@ -40,34 +40,34 @@ describe('toCsv', () => {
   })
 
   it('writes a plain value unquoted', () => {
-    const csv = toCsv([makeKlash({ title: 'Nid-de-poule' })])
+    const csv = toCsv([makeReport({ title: 'Nid-de-poule' })])
     expect(csv).toContain('Nid-de-poule')
     expect(csv).not.toContain('"Nid-de-poule"')
   })
 
   it('quotes a field containing a comma', () => {
-    const csv = toCsv([makeKlash({ title: 'Trou, dangereux' })])
+    const csv = toCsv([makeReport({ title: 'Trou, dangereux' })])
     expect(csv).toContain('"Trou, dangereux"')
   })
 
   it('doubles an embedded quote and wraps the field in quotes', () => {
-    const csv = toCsv([makeKlash({ description: 'Il a dit "attention"' })])
+    const csv = toCsv([makeReport({ description: 'Il a dit "attention"' })])
     expect(csv).toContain('"Il a dit ""attention"""')
   })
 
   it('quotes a field containing a line break', () => {
-    const csv = toCsv([makeKlash({ description: 'Ligne 1\nLigne 2' })])
+    const csv = toCsv([makeReport({ description: 'Ligne 1\nLigne 2' })])
     expect(csv).toContain('"Ligne 1\nLigne 2"')
   })
 
   it('renders null as an empty field', () => {
-    const csv = toCsv([makeKlash({ description: null })])
+    const csv = toCsv([makeReport({ description: null })])
     const [, dataLine] = csv.split('\r\n')
     expect(dataLine.split(',')[11]).toBe('')
   })
 
   it('writes the administrative area right after the coordinates', () => {
-    const [, dataLine] = toCsv([makeKlash()]).split('\r\n')
+    const [, dataLine] = toCsv([makeReport()]).split('\r\n')
     expect(dataLine.split(',').slice(1, 7)).toEqual([
       '43.49',
       '-1.47',
@@ -79,19 +79,19 @@ describe('toCsv', () => {
   })
 
   it('keeps a leading zero in the INSEE code (an Ardèche or Ain commune)', () => {
-    const [, dataLine] = toCsv([makeKlash({ inseeCode: '01001' })]).split('\r\n')
+    const [, dataLine] = toCsv([makeReport({ inseeCode: '01001' })]).split('\r\n')
     expect(dataLine.split(',')[3]).toBe('01001')
   })
 
-  it('renders a klash outside every commune with empty area fields', () => {
+  it('renders a report outside every commune with empty area fields', () => {
     const [, dataLine] = toCsv([
-      makeKlash({ inseeCode: null, communeName: null, epciSiren: null, epciName: null }),
+      makeReport({ inseeCode: null, communeName: null, epciSiren: null, epciName: null }),
     ]).split('\r\n')
     expect(dataLine.split(',').slice(3, 7)).toEqual(['', '', '', ''])
   })
 
   it('separates rows with CRLF', () => {
-    const csv = toCsv([makeKlash({ id: 'a' }), makeKlash({ id: 'b' })])
+    const csv = toCsv([makeReport({ id: 'a' }), makeReport({ id: 'b' })])
     expect(csv.split('\r\n')).toHaveLength(3) // header + 2 rows
   })
 })

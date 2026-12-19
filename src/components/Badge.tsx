@@ -1,4 +1,4 @@
-import type { BadgeTone } from '../lib/klashPresentation'
+import type { BadgeTone } from '../lib/reportPresentation'
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   green: 'bg-emerald-100 text-emerald-800',

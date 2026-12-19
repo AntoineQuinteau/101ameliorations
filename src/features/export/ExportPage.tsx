@@ -1,13 +1,13 @@
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { fr } from '../../i18n/fr'
-import { useKlashExport } from './useKlashExport'
+import { useReportExport } from './useReportExport'
 import { BackLink } from '../../components/BackLink'
 
-/** Public data export (spec §6.7): CSV and GeoJSON of every klash, with no
- * personal data (see `fetchAllKlashesForExport`). No auth guard — the route
- * is public, matching the underlying `klashes_public` read. */
+/** Public data export (spec §6.7): CSV and GeoJSON of every report, with no
+ * personal data (see `fetchAllReportsForExport`). No auth guard — the route
+ * is public, matching the underlying `reports_public` read. */
 export function ExportPage() {
-  const { exportAs, isExporting, isError, loadedCount } = useKlashExport()
+  const { exportAs, isExporting, isError, loadedCount } = useReportExport()
 
   return (
     <div className="mx-auto max-w-xl px-4 py-4">

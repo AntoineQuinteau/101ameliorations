@@ -47,7 +47,7 @@ describe('roundBbox', () => {
 
   it('never collapses a narrow viewport into a zero-area bbox', () => {
     // ~200m-wide viewport at high zoom: both bounds would round to the same
-    // 2-decimal (~1.1km) value, and the map would then match zero klashs.
+    // 2-decimal (~1.1km) value, and the map would then match zero reports.
     const narrow: Bbox = { minLat: 43.49, minLng: -1.47, maxLat: 43.4918, maxLng: -1.4682 }
     const rounded = roundBbox(narrow, 2)
     expect(rounded.minLat).toBeLessThan(rounded.maxLat)

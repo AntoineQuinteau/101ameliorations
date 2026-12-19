@@ -8,14 +8,14 @@ import { staffEmail } from './support/staff'
  * which conditionally renders both the "Rôles" tab button and its content.
  */
 test.describe('admin', () => {
-  test('admin sees the klash table, triage queue, and roles tab', async ({ page, isMobile }) => {
+  test('admin sees the report table, triage queue, and roles tab', async ({ page, isMobile }) => {
     await page.goto('/login')
     await loginAs(page, staffEmail('admin'))
 
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Administration' })).toBeVisible()
 
-    // Klash listing (default tab): a table from 768px, a card list below.
+    // Report listing (default tab): a table from 768px, a card list below.
     if (isMobile) {
       await expect(page.getByRole('list', { name: 'Signalements' })).toBeVisible()
       await expect(page.getByRole('table')).toBeHidden()
@@ -48,7 +48,7 @@ test.describe('admin', () => {
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Administration' })).toBeVisible()
 
-    // Klash table and triage queue are still visible for a moderator...
+    // Report table and triage queue are still visible for a moderator...
     await expect(page.getByRole('button', { name: 'Signalements' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'À trier' })).toBeVisible()
 
@@ -75,7 +75,7 @@ test.describe('admin', () => {
     })
   }
 
-  test('/admin fits the screen on every tab and a klash opens from the listing', async ({
+  test('/admin fits the screen on every tab and a report opens from the listing', async ({
     page,
   }) => {
     await page.goto('/login')
@@ -97,15 +97,15 @@ test.describe('admin', () => {
     }
 
     await page.getByRole('button', { name: 'Signalements', exact: true }).click()
-    const firstKlash = page.locator('a[href^="/k/"]:visible').first()
-    await expect(firstKlash).toBeVisible()
+    const firstReport = page.locator('a[href^="/k/"]:visible').first()
+    await expect(firstReport).toBeVisible()
     expect(await hasHorizontalScroll()).toBe(false)
 
-    await firstKlash.click()
+    await firstReport.click()
     await expect(page).toHaveURL(/\/k\//)
   })
 
-  test('the klash listing sorts server-side, keeps the sort in the URL and resets it', async ({
+  test('the report listing sorts server-side, keeps the sort in the URL and resets it', async ({
     page,
     isMobile,
   }) => {

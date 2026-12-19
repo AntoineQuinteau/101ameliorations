@@ -212,7 +212,7 @@ token_refresh = 150
 # Raised from the CLI scaffold default (30): every Playwright worker runs
 # from the same machine (127.0.0.1), so the whole E2E suite (e2e/) shares
 # one bucket — 18 specs × up to 2 signInWithOtp calls each (initial send +
-# an inline-login send from create-klash.spec.ts) comfortably clears 30 in
+# an inline-login send from create-report.spec.ts) comfortably clears 30 in
 # a single run, before even counting a second run in the same 5-minute
 # window during local iteration.
 sign_in_sign_ups = 300

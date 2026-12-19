@@ -1,12 +1,12 @@
 /** Shared shell for the map's floating panels: a card anchored to the bottom
  * of the screen, sibling of `MapContainer` rather than a Leaflet popup (see
- * KlashPreviewCard's docblock for why). `KlashPreviewCard`, `PinConfirmCard`
- * and `NewKlashPage`'s creation sheet each hand-rolled this same shell before
+ * ReportPreviewCard's docblock for why). `ReportPreviewCard`, `PinConfirmCard`
+ * and `NewReportPage`'s creation sheet each hand-rolled this same shell before
  * this was extracted (step 6, alongside the filters panel — a fourth copy).
  *
  * `scrollable`'s cap is in dvh, not vh: on mobile, vh is the *large*
  * viewport (browser toolbar hidden), so a 70vh sheet is taller than 70% of
- * what's actually on screen while the toolbar shows — and `NewKlashPage`
+ * what's actually on screen while the toolbar shows — and `NewReportPage`
  * anchors its zoom/locate column just above this cap, in dvh too.
  *
  * `clearOfFiltersCard` is for the map's sheets while the desktop filters card
@@ -20,7 +20,7 @@
  * against `md` and the `md` rule wins at every width.
  *
  * `passThrough` lets the pointer through to the map underneath, for a sheet
- * that is display-only (see `KlashPreviewCard`). */
+ * that is display-only (see `ReportPreviewCard`). */
 export function BottomSheet({
   children,
   scrollable = false,

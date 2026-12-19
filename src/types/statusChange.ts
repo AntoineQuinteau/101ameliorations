@@ -1,16 +1,16 @@
 import { z } from 'zod'
-import { klashStatusSchema } from './klash'
+import { reportStatusSchema } from './report'
 import { userRoleSchema } from './profile'
 
 export const statusChangeSchema = z.object({
   id: z.string(),
-  klashId: z.string(),
+  reportId: z.string(),
   changedById: z.string(),
   changedByDisplayName: z.string().nullable(),
   changedByOrganization: z.string().nullable(),
   changedByRole: userRoleSchema,
-  fromStatus: klashStatusSchema,
-  toStatus: klashStatusSchema,
+  fromStatus: reportStatusSchema,
+  toStatus: reportStatusSchema,
   note: z.string().nullable(),
   createdAt: z.string(),
 })
@@ -24,10 +24,10 @@ export type StatusChange = z.infer<typeof statusChangeSchema>
 // holds no email, so no dedicated view is needed to expose it safely.
 const statusChangeRowSchema = z.object({
   id: z.string(),
-  klash_id: z.string(),
+  report_id: z.string(),
   changed_by: z.string(),
-  from_status: klashStatusSchema,
-  to_status: klashStatusSchema,
+  from_status: reportStatusSchema,
+  to_status: reportStatusSchema,
   note: z.string().nullable(),
   created_at: z.string(),
   profiles: z
@@ -45,7 +45,7 @@ export function statusChangeFromRow(row: unknown): StatusChange {
   const parsed = statusChangeRowSchema.parse(row)
   return {
     id: parsed.id,
-    klashId: parsed.klash_id,
+    reportId: parsed.report_id,
     changedById: parsed.changed_by,
     changedByDisplayName: parsed.profiles?.display_name ?? null,
     changedByOrganization: parsed.profiles?.organization ?? null,

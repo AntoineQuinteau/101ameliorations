@@ -18,7 +18,7 @@ const LOCATE_STUCK_FALLBACK_MS = 30_000
 const LOCATE_ERROR_DISPLAY_MS = 4_000
 // A locate that lands well inside the service area's zoom range but isn't
 // distractingly close. Deliberately its own constant, not shared with
-// NewKlashPage's NEW_KLASH_MAP_ZOOM (18) or MapPage's INITIAL_MAP_ZOOM (10, 11 on desktop)
+// NewReportPage's NEW_REPORT_MAP_ZOOM (18) or MapPage's INITIAL_MAP_ZOOM (10, 11 on desktop)
 // — both are about where a map *opens*, not about how far a locate should
 // zoom in from wherever the map already was.
 const MIN_MAP_ZOOM_ON_LOCATE = 16
@@ -31,7 +31,7 @@ const MIN_MAP_ZOOM_ON_LOCATE = 16
  * while below 20 — `setMaxZoom` never fires `zoomend`, and the buttons would
  * otherwise show the previous layer's limits until the next pan/zoom.
  * `map` is nullable because `MapContainer`'s ref callback fires after first
- * render (see MapPage/NewKlashPage). */
+ * render (see MapPage/NewReportPage). */
 function useMapZoom(map: L.Map | null) {
   const [zoom, setZoom] = useState<number | null>(map?.getZoom() ?? null)
   const [minZoom, setMinZoom] = useState<number | null>(map?.getMinZoom() ?? null)
@@ -58,7 +58,7 @@ function useMapZoom(map: L.Map | null) {
  * maps.me-style): zoom in/out, then — separated by a small gap, like
  * maps.me — a "locate me" button. A sibling of `MapContainer`
  * (`absolute … z-[1000]`), not Leaflet's `<ZoomControl>`, so it can share
- * `MapControlButton`'s look with the other controls; `MapPage`/`NewKlashPage`
+ * `MapControlButton`'s look with the other controls; `MapPage`/`NewReportPage`
  * pass `zoomControl={false}` and this replaces it entirely.
  *
  * `map` comes from `MapContainer`'s ref callback rather than `useMap()`:
@@ -82,7 +82,7 @@ export function MapZoomLocateControls({
   className = 'absolute right-3 top-1/2 z-[1000] flex -translate-y-1/2 flex-col gap-6',
 }: {
   map: L.Map | null
-  /** Clamps the locate result to the service area (same check `NewKlashPage`
+  /** Clamps the locate result to the service area (same check `NewReportPage`
    * already applies to the pin via `isOutOfArea`): outside it, `flyTo`
    * would animate to a point `ServiceAreaBounds`' `maxBounds` then snaps
    * back from, stranding the "you are here" dot (or, on `/new`, the pin)
@@ -95,7 +95,7 @@ export function MapZoomLocateControls({
    * for the same kind of "present but not currently relevant" panel. */
   visible?: boolean
   /** Drops a request still in flight as soon as `visible` goes false: no
-   * `flyTo`, no `onLocate`, the button re-enabled. For `NewKlashPage`, which
+   * `flyTo`, no `onLocate`, the button re-enabled. For `NewReportPage`, which
    * hides the column once the pin's position is fixed — a fix tapped for
    * before that point must not move the pin after it, nor later (if a
    * photo's position sends the user back to 'duplicates') overwrite a

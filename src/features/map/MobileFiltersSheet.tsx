@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useEscapeKey } from '../../hooks/useEscapeKey'
 import { fr } from '../../i18n/fr'
-import type { KlashCategory, KlashStatus, KlashImportance } from '../../types/klash'
+import type { ReportCategory, ReportStatus, ReportImportance } from '../../types/report'
 import {
   ALL_CATEGORIES,
   ALL_IMPORTANCES,
@@ -9,12 +9,12 @@ import {
   MAP_STATUSES,
   defaultFilters,
   isDefaultFilters,
-  type KlashFilters,
-  type KlashPeriod,
-} from './klashFilters'
+  type ReportFilters,
+  type ReportPeriod,
+} from './reportFilters'
 import { X } from 'lucide-react'
 
-const PERIOD_OPTIONS: (KlashPeriod | null)[] = [null, ...ALL_PERIODS]
+const PERIOD_OPTIONS: (ReportPeriod | null)[] = [null, ...ALL_PERIODS]
 
 function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
@@ -33,7 +33,7 @@ function toggleButtonClass(active: boolean): string {
  * chip is toggled (see MapPage) — the main button only dismisses the sheet,
  * it does not itself change anything; it carries the live count because the
  * sheet hides the map the count describes. In each chip group an empty
- * selection shows everything (see `KlashFilters`).
+ * selection shows everything (see `ReportFilters`).
  *
  * Both actions sit in the footer, in thumb reach and 44px tall, with the
  * reset one only enabled once something is actually narrowed. The data
@@ -50,9 +50,9 @@ export function MobileFiltersSheet({
   onChange,
   onClose,
 }: {
-  filters: KlashFilters
+  filters: ReportFilters
   resultsCount: number
-  onChange: (filters: KlashFilters) => void
+  onChange: (filters: ReportFilters) => void
   onClose: () => void
 }) {
   const id = useId()
@@ -111,7 +111,7 @@ export function MobileFiltersSheet({
               )}
             </div>
             <div className="mt-1 grid grid-cols-2 gap-2">
-              {ALL_CATEGORIES.map((option: KlashCategory) => (
+              {ALL_CATEGORIES.map((option: ReportCategory) => (
                 <button
                   key={option}
                   type="button"
@@ -137,7 +137,7 @@ export function MobileFiltersSheet({
               )}
             </div>
             <div className="mt-1 grid grid-cols-3 gap-2">
-              {ALL_IMPORTANCES.map((option: KlashImportance) => (
+              {ALL_IMPORTANCES.map((option: ReportImportance) => (
                 <button
                   key={option}
                   type="button"
@@ -163,7 +163,7 @@ export function MobileFiltersSheet({
               )}
             </div>
             <div className="mt-1 grid grid-cols-2 gap-2">
-              {MAP_STATUSES.map((option: KlashStatus) => (
+              {MAP_STATUSES.map((option: ReportStatus) => (
                 <button
                   key={option}
                   type="button"

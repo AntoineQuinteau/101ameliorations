@@ -23,7 +23,7 @@ expected=$(row_counts "$dir/data.sql" "$dir/history-data.sql")
 diff <(cat "$dir/row-counts.txt") <(echo "$expected") > /dev/null \
   || fail "row-counts.txt does not match the dump files"
 
-for table in auth.users public.klashes public.profiles storage.buckets storage.objects \
+for table in auth.users public.reports public.profiles storage.buckets storage.objects \
   supabase_migrations.schema_migrations; do
   grep -q "^$table " <<< "$expected" || fail "$table is missing from the dump"
 done

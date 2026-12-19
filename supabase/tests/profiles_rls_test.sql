@@ -63,7 +63,7 @@ select throws_ok(
 );
 
 -- 4. A user cannot self-assign an organization (guard added by this step's
--- migration: organization is shown publicly via klashes_public and must stay
+-- migration: organization is shown publicly via reports_public and must stay
 -- admin-only, like role).
 select throws_ok(
   $$ update public.profiles set organization = 'CAPB'
