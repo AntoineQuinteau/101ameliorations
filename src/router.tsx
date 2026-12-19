@@ -14,6 +14,7 @@ import { PrivacyPolicyPage } from './features/legal/PrivacyPolicyPage'
 import { MapRoute } from './features/map/MapRoute'
 import { MePage } from './features/me/MePage'
 import { NewReportPage } from './features/newReport/NewReportPage'
+import { StatusGuidePage } from './features/statusGuide/StatusGuidePage'
 import { ADMIN_ROLES } from './lib/reportPermissions'
 
 export const router = createBrowserRouter([
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       },
       { path: 'new', element: <NewReportPage /> },
       { path: 'login', element: <LoginPage /> },
+      { path: 'statuts', element: <StatusGuidePage /> },
       { path: 'export', element: <ExportPage /> },
       { path: 'mentions-legales', element: <LegalNoticePage /> },
       { path: 'confidentialite', element: <PrivacyPolicyPage /> },

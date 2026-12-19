@@ -96,6 +96,23 @@ test('about sheet opens from the map and links to export, legal and privacy page
   await expect(page).toHaveURL(/\/mentions-legales$/)
 })
 
+// Status guide (spec §6.1): public, reached from the About sheet.
+test('about sheet opens the status guide', async ({ page }) => {
+  await page.goto('/')
+  await dismissInstallBanner(page)
+
+  await page.getByRole('button', { name: 'À propos' }).click()
+  await page.getByRole('link', { name: 'Statuts et rôles' }).click()
+  await expect(page).toHaveURL(/\/statuts$/)
+  await expect(page.getByRole('heading', { name: 'Statuts et rôles', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Toutes les permissions' })).toBeVisible()
+  // The staff-only line stays on /admin.
+  await expect(page.getByText(/apparaît dans l'onglet « À trier »/)).toHaveCount(0)
+  await expect(
+    page.getByText("Vérifié par l'association et transmis à la collectivité concernée."),
+  ).toBeVisible()
+})
+
 // Spec §6.7: only the desktop filters card carries the export link; on mobile
 // the About sheet is the way to it (covered above).
 test('filters panel links to the data export on desktop only', async ({ page, isMobile }) => {
