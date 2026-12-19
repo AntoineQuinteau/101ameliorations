@@ -45,8 +45,10 @@ export function ClusteredKlashMarkers({
     const group = L.markerClusterGroup({
       chunkedLoading: true,
       showCoverageOnHover: false,
-      maxClusterRadius: 60,
-      disableClusteringAtZoom: 17,
+      // Looser than markercluster's default (80): markers only merge when they
+      // would genuinely overlap, so the map doesn't look empty at city scale.
+      maxClusterRadius: 40,
+      disableClusteringAtZoom: 16,
     })
     map.addLayer(group)
     clusterGroupRef.current = group

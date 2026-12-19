@@ -18,7 +18,7 @@ const LOCATE_STUCK_FALLBACK_MS = 30_000
 const LOCATE_ERROR_DISPLAY_MS = 4_000
 // A locate that lands well inside the service area's zoom range but isn't
 // distractingly close. Deliberately its own constant, not shared with
-// NewKlashPage's NEW_KLASH_MAP_ZOOM (18) or MapPage's INITIAL_MAP_ZOOM (10)
+// NewKlashPage's NEW_KLASH_MAP_ZOOM (18) or MapPage's INITIAL_MAP_ZOOM (10, 11 on desktop)
 // — both are about where a map *opens*, not about how far a locate should
 // zoom in from wherever the map already was.
 const MIN_MAP_ZOOM_ON_LOCATE = 16

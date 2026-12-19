@@ -31,6 +31,7 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { Funnel, Info } from 'lucide-react'
 import {
   INITIAL_MAP_CENTER,
+  INITIAL_DESKTOP_MAP_ZOOM,
   INITIAL_MAP_ZOOM,
   MAX_SATELLITE_MAP_ZOOM,
   MIN_MAP_ZOOM,
@@ -288,7 +289,9 @@ export function MapPage({ isKlashOverlayOpen }: { isKlashOverlayOpen: boolean })
       <MapContainer
         ref={setMap}
         center={INITIAL_MAP_CENTER}
-        zoom={INITIAL_MAP_ZOOM}
+        // Static prop, read once at mount: a device switching pointer type
+        // later keeps the zoom it opened with, which is what we want.
+        zoom={hasHover ? INITIAL_DESKTOP_MAP_ZOOM : INITIAL_MAP_ZOOM}
         minZoom={MIN_MAP_ZOOM}
         // The higher of the two layers' ceilings, as a static prop — react-leaflet
         // only reads maxZoom once, at construction. MapLayerZoom narrows it at
