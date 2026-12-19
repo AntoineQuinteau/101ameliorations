@@ -19,7 +19,7 @@ describe('canChangeReportStatus', () => {
     expect(canChangeReportStatus('moderator', 'new', 'acknowledged')).toBe(false)
     expect(canChangeReportStatus('moderator', 'acknowledged', 'in_progress')).toBe(false)
     expect(canChangeReportStatus('moderator', 'in_progress', 'resolved')).toBe(false)
-    expect(canChangeReportStatus('moderator', 'resolved', 'in_progress')).toBe(false)
+    expect(canChangeReportStatus('moderator', 'resolved', 'new')).toBe(false)
   })
 
   it('lets an authority run the processing pipeline and reopen', () => {
@@ -57,6 +57,19 @@ describe('canChangeReportStatus', () => {
 })
 
 describe('allowedNextStatuses', () => {
+  it('lets only the association validate, dispute or reopen a resolved report', () => {
+    expect(allowedNextStatuses('moderator', 'resolved').sort()).toEqual([
+      'in_progress',
+      'validated',
+    ])
+    expect(allowedNextStatuses('moderator', 'validated').sort()).toEqual([
+      'in_progress',
+      'resolved',
+    ])
+    expect(allowedNextStatuses('authority', 'resolved')).toEqual(['in_progress'])
+    expect(allowedNextStatuses('authority', 'validated')).toEqual([])
+  })
+
   it('lists every arrow out of new for an admin', () => {
     expect(allowedNextStatuses('admin', 'new').sort()).toEqual(
       ['acknowledged', 'duplicate', 'rejected', 'transmitted'].sort(),
@@ -98,7 +111,7 @@ describe('UI mirror of can_change_report_status()', () => {
   )
 
   it('reads the matrix from the database test', () => {
-    expect(allowed.size).toBe(22)
+    expect(allowed.size).toBe(29)
   })
 
   const cases = Constants.public.Enums.user_role.flatMap((role) =>

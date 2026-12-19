@@ -12,6 +12,10 @@ describe('getMarkerVariant', () => {
     expect(getMarkerVariant('high', 'in_progress').opacity).toBe(1)
   })
 
+  it('mutes a validated report like a resolved one', () => {
+    expect(getMarkerVariant('high', 'validated')).toEqual(getMarkerVariant('high', 'resolved'))
+  })
+
   it('mutes a resolved report regardless of importance', () => {
     const low = getMarkerVariant('low', 'resolved')
     const high = getMarkerVariant('high', 'resolved')

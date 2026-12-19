@@ -61,6 +61,7 @@ export const fr = {
     acknowledged: 'Pris en compte',
     in_progress: 'En cours de traitement',
     resolved: 'Résolu',
+    validated: 'Validé',
     rejected: 'Rejeté',
     duplicate: 'Doublon',
   },
@@ -649,11 +650,12 @@ export const fr = {
   statusGuide: {
     title: 'Statuts et rôles',
     intro:
-      "Chaque signalement porte un statut, affiché sur sa page et sur la carte. Il indique où en est le problème : trié par l'association, transmis à la collectivité, en cours de traitement ou corrigé.",
+      "Chaque signalement porte un statut, affiché sur sa page et sur la carte. Il indique où en est le problème : trié par l'association, transmis à la collectivité, en cours de traitement, corrigé ou validé.",
     pathTitle: "Le parcours d'un signalement",
     pathParagraphs: [
       "L'association vérifie les nouveaux signalements. Elle transmet ceux qui sont fondés à la collectivité concernée et classe les autres en « Rejeté » ou « Doublon ».",
       'La collectivité fait ensuite avancer le traitement, jusqu’à la résolution. Elle peut aussi prendre en compte directement un nouveau signalement, et rouvrir un signalement résolu si le problème revient.',
+      "L'association vérifie enfin que le problème est bien corrigé : elle valide la résolution, ou renvoie le signalement à la collectivité. La collectivité ne peut pas valider elle-même son travail.",
       'Chaque changement de statut est daté et visible sur la page du signalement, parfois accompagné d’une note (par exemple « intervention programmée semaine 38 »).',
     ],
     statusesTitle: 'Ce que veut dire chaque statut',
@@ -663,7 +665,9 @@ export const fr = {
       acknowledged: 'La collectivité a pris connaissance du problème.',
       in_progress: 'Une intervention est programmée ou en cours.',
       resolved:
-        'Le problème a été corrigé. Le signalement reste sur la carte 90 jours après sa résolution.',
+        "La collectivité indique que le problème est corrigé ; l'association doit encore le vérifier. Le signalement reste sur la carte 90 jours après sa résolution.",
+      validated:
+        "L'association a confirmé que le problème est bien corrigé. C'est le dernier statut ; le signalement reste sur la carte 90 jours après sa résolution.",
       rejected:
         "Hors sujet, hors de la zone couverte ou non fondé. Il n'apparaît plus sur la carte.",
       duplicate:
@@ -679,9 +683,9 @@ export const fr = {
       descriptions: {
         user: "Tout compte connecté. Crée des signalements, ajoute des photos, confirme et commente. Modifie ou supprime ses propres commentaires, et son signalement tant qu'il est « Nouveau ».",
         moderator:
-          "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
+          "Membre de l'association. Trie les nouveaux signalements (rejet, doublon, transmission à la collectivité) et corrige ses erreurs de tri. Valide le travail de la collectivité sur les signalements résolus, ou les lui renvoie. Peut modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire.",
         authority:
-          "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
+          "Agent d'une collectivité. Fait avancer le traitement : prise en compte, intervention en cours, résolution, réouverture. Ne peut pas valider ses propres résolutions ni modifier un signalement validé. Son organisation (ex. CAPB) est affichée publiquement à la place de son pseudo.",
         admin: 'Cumule les droits du modérateur et de la collectivité, et attribue les rôles.',
       },
       campaignsFlag:
@@ -689,7 +693,7 @@ export const fr = {
     },
     transitions: {
       title: 'Qui peut changer le statut',
-      moderatorTitle: "Modérateur (l'association) : le tri",
+      moderatorTitle: "Modérateur (l'association) : le tri et la validation",
       authorityTitle: 'Collectivité : le traitement',
       arrowLabel: 'vers',
       adminNote: "L'administrateur peut effectuer tous ces changements.",
@@ -711,6 +715,8 @@ export const fr = {
           "Modifier, supprimer ou masquer n'importe quel signalement, photo ou commentaire",
         sortStatuses: 'Statuts de tri : Rejeté, Doublon, Transmis, retour à Nouveau',
         processStatuses: 'Statuts de traitement : Pris en compte, En cours de traitement, Résolu',
+        validateStatuses:
+          'Validation : Validé, ou renvoi en traitement d’un signalement résolu ou validé',
         authorEmail: "Voir l'email de l'auteur d'un signalement (pour le recontacter)",
         export: 'Exporter les données (CSV, GeoJSON)',
         manageRoles: 'Gérer les rôles',

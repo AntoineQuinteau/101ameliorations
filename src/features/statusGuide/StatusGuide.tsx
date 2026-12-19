@@ -13,7 +13,14 @@ type PermissionKey = keyof typeof fr.statusGuide.permissions.rows
 const AUDIENCES: Audience[] = ['anonymous', ...userRoleSchema.options]
 
 /** The usual path of a report, from creation to resolution (spec §3). */
-const USUAL_PATH: ReportStatus[] = ['new', 'transmitted', 'acknowledged', 'in_progress', 'resolved']
+const USUAL_PATH: ReportStatus[] = [
+  'new',
+  'transmitted',
+  'acknowledged',
+  'in_progress',
+  'resolved',
+  'validated',
+]
 
 /** Who may do what: a mirror of spec §2's permissions table (the RLS policies
  * are the authority; `reportPermissions.ts`/`reportTransitions.ts` mirror them
@@ -34,6 +41,7 @@ const PERMISSIONS: ReadonlyArray<{
   { key: 'moderateAny', allowed: { moderator: true, admin: true } },
   { key: 'sortStatuses', allowed: { moderator: true, admin: true } },
   { key: 'processStatuses', allowed: { authority: true, admin: true } },
+  { key: 'validateStatuses', allowed: { moderator: true, admin: true } },
   { key: 'authorEmail', allowed: { moderator: true, authority: true, admin: true } },
   {
     key: 'export',
