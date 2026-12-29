@@ -19,6 +19,7 @@ export function statusTone(status: ReportStatus): BadgeTone {
     acknowledged: 'indigo',
     in_progress: 'amber',
     resolved: 'gray',
+    validated: 'green',
     rejected: 'gray',
     duplicate: 'gray',
   }

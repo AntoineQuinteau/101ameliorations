@@ -281,9 +281,9 @@ select throws_ok(
   '17. moderator cannot move a report from in_progress to resolved'
 );
 select throws_ok(
-  $$ select change_report_status('eeeeeeee-1111-4000-8000-000000000013', 'in_progress', null) $$,
-  'role moderator cannot change a report status from resolved to in_progress',
-  '18. moderator cannot reopen a resolved report'
+  $$ select change_report_status('eeeeeeee-1111-4000-8000-000000000013', 'new', null) $$,
+  'role moderator cannot change a report status from resolved to new',
+  '18. moderator cannot send a resolved report back to new'
 );
 select throws_ok(
   $$ select change_report_status('eeeeeeee-1111-4000-8000-000000000011', 'acknowledged', null) $$,
