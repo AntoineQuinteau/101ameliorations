@@ -68,8 +68,19 @@ test.describe('admin', () => {
     const option = select.locator('option').nth(1)
     const value = await option.getAttribute('value')
     const label = (await option.innerText()).replace(/ \(\d+\)$/, '')
+    // The listing keeps the previous rows on screen, marked `aria-busy`, while
+    // the filtered ones load: "not busy" only means the new rows are shown
+    // once the filtered request has answered — checked any earlier, it can
+    // still be the unfiltered page, whose first row is in another commune.
+    const filtered = page.waitForResponse(
+      (res) =>
+        res.request().method() === 'GET' &&
+        res.url().includes('/rest/v1/reports_public') &&
+        res.url().includes(`insee_code=eq.${value}`),
+    )
     await select.selectOption(value!)
     await expect(page).toHaveURL(new RegExp(`commune=${value}`))
+    await filtered
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
 
     // Every report listed is in that commune: its detail page says so.
@@ -161,8 +172,8 @@ test.describe('admin', () => {
         const word = kind === 'confirmations' ? /(\d+) confirmation/ : /(\d+) commentaire/
         return texts.map((text) => Number(word.exec(text)?.[1] ?? 0))
       }
-      // 1-based, after the reference and title columns.
-      const column = kind === 'confirmations' ? 6 : 7
+      // 1-based: selection, reference, title, status, category, created at.
+      const column = kind === 'confirmations' ? 7 : 8
       const cells = await page.locator(`tbody tr td:nth-child(${column})`).allInnerTexts()
       return cells.map(Number)
     }
