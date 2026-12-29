@@ -61,18 +61,18 @@ export interface AdminReportPage {
   page: number
 }
 
-/** Paginated, filtered, searchable report listing for `/admin` (spec §6.6).
- * Reads `reports_public` directly rather than through `reports_in_bbox`:
- * that RPC excludes rejected/duplicate/old-resolved reports, which is
- * exactly what moderation needs to see. `{ count: 'exact' }` is used
- * instead of a second query for the total: at admin-table volumes (a few
- * thousand rows) this is simpler than maintaining a separate count RPC. */
-export async function fetchAdminReports(
+/** The admin table's query (spec §6.6): `reports_public` with the table's
+ * filters, search and sort applied. Shared by the paginated table and by
+ * "select every result of the filter", so the selection is exactly what the
+ * table lists. Reads `reports_public` directly rather than through
+ * `reports_in_bbox`: that RPC excludes rejected/duplicate/old-resolved
+ * reports, which is exactly what moderation needs to see. */
+function filteredAdminReports(
   filters: AdminReportFilters,
   sort: AdminSort,
-  page: number,
-): Promise<AdminReportPage> {
-  let query = supabase.from('reports_public').select('*', { count: 'exact' })
+  options?: { count: 'exact' },
+) {
+  let query = supabase.from('reports_public').select('*', options)
   for (const [column, ascending] of adminSortOrder(sort)) {
     query = query.order(column, { ascending })
   }
@@ -91,7 +91,19 @@ export async function fetchAdminReports(
   } else if (searchText.length > 0) {
     query = query.ilike('title', `%${searchText}%`)
   }
+  return query
+}
 
+/** Paginated, filtered, searchable report listing for `/admin` (spec §6.6).
+ * `{ count: 'exact' }` is used instead of a second query for the total: at
+ * admin-table volumes (a few thousand rows) this is simpler than maintaining a
+ * separate count RPC. */
+export async function fetchAdminReports(
+  filters: AdminReportFilters,
+  sort: AdminSort,
+  page: number,
+): Promise<AdminReportPage> {
+  const query = filteredAdminReports(filters, sort, { count: 'exact' })
   const from = page * ADMIN_PAGE_SIZE
   const { data, error, count } = await query.range(from, from + ADMIN_PAGE_SIZE - 1)
   if (error) {
@@ -106,6 +118,26 @@ export async function fetchAdminReports(
     throw error
   }
   return { reports: data.map(reportFromRow), totalCount: count ?? 0, page }
+}
+
+/** Most reports one selection may hold (spec §6.6), the same cap as
+ * `change_reports_status()` — and PostgREST's own `max_rows`, so "select
+ * every result" is one request. */
+export const ADMIN_SELECTION_MAX = 1000
+
+/** Every report the admin table's filters match, in the table's order, for
+ * "select every result of the filter" (spec §6.6). The caller only asks when
+ * the total is at most `ADMIN_SELECTION_MAX`. */
+export async function fetchAdminReportsForSelection(
+  filters: AdminReportFilters,
+  sort: AdminSort,
+): Promise<Report[]> {
+  const { data, error } = await filteredAdminReports(filters, sort).range(
+    0,
+    ADMIN_SELECTION_MAX - 1,
+  )
+  if (error) throw error
+  return data.map(reportFromRow)
 }
 
 const reportCommuneRowSchema = z.object({

@@ -480,6 +480,82 @@ export const fr = {
       commentsCount: (count: number) =>
         count === 0 ? 'Aucun commentaire' : count === 1 ? '1 commentaire' : `${count} commentaires`,
     },
+    selection: {
+      selectReport: (ref: string) => `Sélectionner ${ref}`,
+      selectPage: 'Sélectionner les signalements de cette page',
+      selectPageShort: 'Toute la page',
+      pageSelected: (count: number) =>
+        count === 1
+          ? 'Le signalement de cette page est sélectionné.'
+          : `Les ${count} signalements de cette page sont sélectionnés.`,
+      selectAllResults: (count: number) => `Sélectionner les ${count} résultats du filtre`,
+      selectingAllResults: 'Sélection en cours…',
+      selectAllError: 'Impossible de sélectionner tous les résultats.',
+      tooManyResults: (count: number, max: number) =>
+        `Le filtre donne ${count} résultats : au-delà de ${max}, affinez les filtres pour tout sélectionner.`,
+      allResultsSelected: (count: number) =>
+        count === 1
+          ? 'Le résultat du filtre est sélectionné.'
+          : `Les ${count} résultats du filtre sont sélectionnés.`,
+      count: (count: number) =>
+        count === 1 ? '1 signalement sélectionné' : `${count} signalements sélectionnés`,
+      barLabel: 'Actions sur la sélection',
+      changeStatus: 'Changer le statut',
+      export: 'Exporter la sélection',
+      exporting: 'Export…',
+      exportError: "Impossible d'exporter la sélection.",
+      clear: 'Tout désélectionner',
+    },
+    batchStatus: {
+      title: 'Changer le statut de la sélection',
+      newStatusLabel: 'Nouveau statut',
+      chooseStatus: 'Choisir un statut',
+      noteLabel: 'Note commune (facultative)',
+      notePlaceholder: 'Ajoutée à l’historique de chaque signalement',
+      invalidNote: 'La note ne doit pas dépasser 500 caractères.',
+      willChange: (count: number, status: string) =>
+        count === 1
+          ? `1 signalement passera à « ${status} ».`
+          : `${count} signalements passeront à « ${status} ».`,
+      excludedTitle: (count: number, status: string) =>
+        count === 1
+          ? `1 signalement ne peut pas passer à « ${status} » et sera retiré de la sélection :`
+          : `${count} signalements ne peuvent pas passer à « ${status} » et seront retirés de la sélection :`,
+      excludedItem: (ref: string, title: string, status: string) => `${ref} — ${title} (${status})`,
+      excludedMore: (count: number) => (count === 1 ? 'et 1 autre' : `et ${count} autres`),
+      nothingEligible: 'Aucun signalement de la sélection ne peut passer à ce statut.',
+      confirm: (count: number) => (count === 1 ? 'Changer 1 statut' : `Changer ${count} statuts`),
+      submitting: 'Modification…',
+      cancel: 'Annuler',
+      error:
+        'Aucun statut n’a été modifié : un signalement a pu changer entre-temps. La sélection a été rechargée, vérifiez-la et réessayez.',
+      success: (count: number, status: string) =>
+        count === 1
+          ? `1 signalement est passé à « ${status} ».`
+          : `${count} signalements sont passés à « ${status} ».`,
+    },
+    transmissionCsv: {
+      // Header order is the column order of the file (spec §6.6).
+      columns: {
+        ref: 'Référence',
+        link: 'Fiche',
+        createdAt: 'Créé le',
+        commune: 'Commune',
+        category: 'Catégorie',
+        importance: 'Importance',
+        title: 'Titre',
+        description: 'Description',
+        proposedSolution: 'Solution proposée',
+        lat: 'Latitude',
+        lng: 'Longitude',
+        confirmationsCount: 'Confirmations',
+        photosCount: 'Photos',
+        status: 'Statut',
+        firstTransmittedAt: 'Première transmission',
+        lastTransmittedAt: 'Dernière transmission',
+      },
+      fileNameMixedCommunes: 'selection',
+    },
     triage: {
       title: 'À trier',
       body: (days: number) =>

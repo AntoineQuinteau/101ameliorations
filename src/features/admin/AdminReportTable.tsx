@@ -11,19 +11,38 @@ import {
   type AdminTableParams,
   type Period,
 } from './adminFilterParams'
-import { ADMIN_PAGE_SIZE, type AdminReportFilters } from '../../api/admin'
+import { fetchReportsByIds } from '../../api/batch'
+import { ADMIN_PAGE_SIZE, ADMIN_SELECTION_MAX, type AdminReportFilters } from '../../api/admin'
 import { Badge } from '../../components/Badge'
 import { ErrorMessage } from '../../components/ErrorMessage'
 import { Spinner } from '../../components/Spinner'
 import { fr } from '../../i18n/fr'
 import { formatReportRef, reportPath } from '../../lib/reportRef'
 import { statusTone } from '../../lib/reportPresentation'
-import type { ReportCategory, ReportStatus } from '../../types/report'
+import type { Report, ReportCategory, ReportStatus } from '../../types/report'
 import { reportCategoryLabel, reportCategorySchema, reportStatusSchema } from '../../types/report'
 import { formatDate } from '../../utils/formatDate'
 import { AdminReportCardList } from './AdminReportCardList'
 import { ProposedSolutionIcon } from './ProposedSolutionIcon'
 import { useAdminReports, useReportCommunes } from './useAdminReports'
+import { useRole } from '../auth/useRole'
+import { AdminSelectionBar } from './AdminSelectionBar'
+import { BatchStatusDialog } from './BatchStatusDialog'
+import { batchTargetStatuses, selectionKey } from './batchSelection'
+import { SelectionCheckbox } from './SelectionCheckbox'
+import { useSelectAllResults, useSelectionExport } from './useBatchActions'
+
+/** The admin selection (spec §6.6): the selected reports, by id, in the order
+ * they were selected, tied to the filters and sort they were selected under
+ * (`key`, see `selectionKey`). `allResults` records that it is every result
+ * of the filter, for the banner's wording. */
+interface Selection {
+  key: string
+  reports: ReadonlyMap<string, Report>
+  allResults: boolean
+}
+
+const EMPTY_REPORTS: ReadonlyMap<string, Report> = new Map()
 
 /** A column header that sorts the table (spec §6.6). A real `<button>` inside
  * the `<th>`, so it is reachable and activable from the keyboard; the sort
@@ -99,12 +118,116 @@ export function AdminReportTable() {
     [params.status, params.category, params.inseeCode, since, params.searchText],
   )
 
+  const { role } = useRole()
+  const sort = useMemo(
+    () => ({ sort: params.sort, direction: params.direction }),
+    [params.sort, params.direction],
+  )
+
+  // Derived rather than cleared in an effect: a selection made under other
+  // filters or another sort is simply not the current one, so it can never
+  // be acted on, even for the one frame an effect would leave it around.
+  const currentSelectionKey = selectionKey(filters, sort)
+  const [selection, setSelection] = useState<Selection>({
+    key: currentSelectionKey,
+    reports: EMPTY_REPORTS,
+    allResults: false,
+  })
+  // The key as of the latest render, for async results (select every result,
+  // refresh) that land after the filters may have changed.
+  const latestSelectionKeyRef = useRef(currentSelectionKey)
+  useEffect(() => {
+    latestSelectionKeyRef.current = currentSelectionKey
+  })
+  const selected = selection.key === currentSelectionKey ? selection.reports : EMPTY_REPORTS
+  const allResultsSelected = selection.key === currentSelectionKey && selection.allResults
+  const selectedIds = useMemo(() => new Set(selected.keys()), [selected])
+  const selectedReports = useMemo(() => [...selected.values()], [selected])
+
+  function setSelectedReports(reports: Iterable<Report>) {
+    setSelection({
+      key: currentSelectionKey,
+      reports: new Map([...reports].map((report) => [report.id, report])),
+      allResults: false,
+    })
+  }
+
+  function toggleReport(report: Report) {
+    const next = new Map(selected)
+    if (next.has(report.id)) next.delete(report.id)
+    else next.set(report.id, report)
+    setSelectedReports(next.values())
+  }
+
+  function togglePage(pageReports: readonly Report[]) {
+    const next = new Map(selected)
+    if (pageReports.every((report) => next.has(report.id))) {
+      for (const report of pageReports) next.delete(report.id)
+    } else {
+      for (const report of pageReports) next.set(report.id, report)
+    }
+    setSelectedReports(next.values())
+  }
+
+  function removeFromSelection(ids: readonly string[]) {
+    const next = new Map(selected)
+    for (const id of ids) next.delete(id)
+    setSelectedReports(next.values())
+  }
+
+  // After a refused batch: the selection's statuses as they are now. Reports
+  // deleted in the meantime drop out of it.
+  async function refreshSelection() {
+    const key = currentSelectionKey
+    const ids = [...selected.keys()]
+    try {
+      const fresh = await fetchReportsByIds(ids)
+      // Applied to the selection as it is by then: reports taken out of it
+      // meanwhile (the dialog removes the ones it leaves out) stay out.
+      setSelection((current) =>
+        current.key === key
+          ? {
+              ...current,
+              reports: new Map(
+                fresh
+                  .filter((report) => current.reports.has(report.id))
+                  .map((report) => [report.id, report]),
+              ),
+            }
+          : current,
+      )
+    } catch {
+      // The dialog already says nothing changed; the selection keeps its
+      // last known statuses, and the next attempt is checked server-side.
+    }
+  }
+
+  const selectAll = useSelectAllResults()
+  const selectionExport = useSelectionExport()
+  const [isBatchStatusOpen, setIsBatchStatusOpen] = useState(false)
+  // Tied to the filters like the selection: the message speaks of the
+  // listing it was given on, and goes once another one is shown.
+  const [batchSuccess, setBatchSuccess] = useState<{ key: string; text: string } | null>(null)
+  const batchSuccessText = batchSuccess?.key === currentSelectionKey ? batchSuccess.text : null
+  const changeStatusButtonRef = useRef<HTMLButtonElement>(null)
+  const canChangeStatus = role !== null && batchTargetStatuses(role, selectedReports).length > 0
+
+  function closeBatchStatus() {
+    setIsBatchStatusOpen(false)
+    changeStatusButtonRef.current?.focus()
+  }
+
   const communes = useReportCommunes()
   const { data, isLoading, isError, isPlaceholderData, refetch } = useAdminReports(
     filters,
-    { sort: params.sort, direction: params.direction },
+    sort,
     params.page,
   )
+  // Placeholder data is the previous query's page: its rows may not match
+  // the current filters, so it offers nothing to select.
+  const pageReports = data && !isPlaceholderData ? data.reports : []
+  const pageSelectedCount = pageReports.filter((report) => selectedIds.has(report.id)).length
+  const isPageSelected = pageReports.length > 0 && pageSelectedCount === pageReports.length
   const pageCount = data ? Math.max(1, Math.ceil(data.totalCount / ADMIN_PAGE_SIZE)) : 1
   // The page actually served can differ from the URL's page when the
   // requested one was out of range (see fetchAdminReports's PGRST103
@@ -312,6 +435,12 @@ export function AdminReportTable() {
         </button>
       </div>
 
+      {batchSuccessText && (
+        <p role="status" className="rounded-md bg-teal-50 p-3 text-sm text-teal-900">
+          {batchSuccessText}
+        </p>
+      )}
+
       {isLoading && <Spinner />}
       {isError && <ErrorMessage message={fr.admin.table.loadError} onRetry={() => refetch()} />}
 
@@ -324,11 +453,85 @@ export function AdminReportTable() {
           aria-busy={isPlaceholderData}
           className={`flex flex-col gap-3 ${isPlaceholderData ? 'opacity-60' : ''}`}
         >
-          <AdminReportCardList reports={data.reports} />
+          {isPageSelected && data.totalCount > pageReports.length && (
+            <div
+              aria-live="polite"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-neutral-100 p-3 text-sm text-neutral-700"
+            >
+              {allResultsSelected ? (
+                <span>{fr.admin.selection.allResultsSelected(selected.size)}</span>
+              ) : (
+                <>
+                  <span>{fr.admin.selection.pageSelected(pageReports.length)}</span>
+                  {data.totalCount <= ADMIN_SELECTION_MAX ? (
+                    <button
+                      type="button"
+                      disabled={selectAll.isPending}
+                      onClick={() => {
+                        const key = currentSelectionKey
+                        selectAll.mutate(
+                          { filters, sort },
+                          {
+                            onSuccess: (reports) => {
+                              // Ignored if the filters changed while loading:
+                              // these reports are another filter's results.
+                              if (latestSelectionKeyRef.current !== key) return
+                              setSelection({
+                                key,
+                                reports: new Map(reports.map((report) => [report.id, report])),
+                                allResults: true,
+                              })
+                            },
+                          },
+                        )
+                      }}
+                      className="font-medium text-teal-700 underline hover:text-teal-800 disabled:opacity-60"
+                    >
+                      {selectAll.isPending
+                        ? fr.admin.selection.selectingAllResults
+                        : fr.admin.selection.selectAllResults(data.totalCount)}
+                    </button>
+                  ) : (
+                    <span>
+                      {fr.admin.selection.tooManyResults(data.totalCount, ADMIN_SELECTION_MAX)}
+                    </span>
+                  )}
+                </>
+              )}
+              {selectAll.isError && (
+                <span role="alert" className="text-red-700">
+                  {fr.admin.selection.selectAllError}
+                </span>
+              )}
+            </div>
+          )}
+
+          <label className="flex items-center gap-3 self-start py-1 text-sm text-neutral-700 md:hidden">
+            <SelectionCheckbox
+              checked={isPageSelected}
+              indeterminate={pageSelectedCount > 0 && !isPageSelected}
+              label={fr.admin.selection.selectPage}
+              onChange={() => togglePage(pageReports)}
+            />
+            {fr.admin.selection.selectPageShort}
+          </label>
+          <AdminReportCardList
+            reports={data.reports}
+            selectedIds={selectedIds}
+            onToggle={toggleReport}
+          />
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 text-xs text-neutral-500">
+                  <th className="w-8 py-2 pr-3 font-medium">
+                    <SelectionCheckbox
+                      checked={isPageSelected}
+                      indeterminate={pageSelectedCount > 0 && !isPageSelected}
+                      label={fr.admin.selection.selectPage}
+                      onChange={() => togglePage(pageReports)}
+                    />
+                  </th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnRef}</th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnTitle}</th>
                   <th className="py-2 pr-3 font-medium">{fr.admin.table.columnStatus}</th>
@@ -355,7 +558,17 @@ export function AdminReportTable() {
               </thead>
               <tbody>
                 {data.reports.map((report) => (
-                  <tr key={report.id} className="border-b border-neutral-100">
+                  <tr
+                    key={report.id}
+                    className={`border-b border-neutral-100 ${selectedIds.has(report.id) ? 'bg-teal-50' : ''}`}
+                  >
+                    <td className="py-2 pr-3">
+                      <SelectionCheckbox
+                        checked={selectedIds.has(report.id)}
+                        label={fr.admin.selection.selectReport(formatReportRef(report.number))}
+                        onChange={() => toggleReport(report)}
+                      />
+                    </td>
                     <td className="py-2 pr-3 whitespace-nowrap text-neutral-500">
                       {formatReportRef(report.number)}
                     </td>
@@ -407,6 +620,40 @@ export function AdminReportTable() {
             {fr.admin.table.nextPage}
           </button>
         </div>
+      )}
+
+      {selected.size > 0 && (
+        <AdminSelectionBar
+          count={selected.size}
+          canChangeStatus={canChangeStatus}
+          isExporting={selectionExport.isPending}
+          exportError={selectionExport.isError}
+          changeStatusButtonRef={changeStatusButtonRef}
+          onChangeStatus={() => {
+            setBatchSuccess(null)
+            setIsBatchStatusOpen(true)
+          }}
+          onExport={() => selectionExport.mutate(selectedReports)}
+          onClear={() => setSelectedReports([])}
+        />
+      )}
+
+      {isBatchStatusOpen && role !== null && (
+        <BatchStatusDialog
+          role={role}
+          reports={selectedReports}
+          onRemove={removeFromSelection}
+          onRefresh={refreshSelection}
+          onDone={(count, toStatus) => {
+            setSelectedReports([])
+            setIsBatchStatusOpen(false)
+            setBatchSuccess({
+              key: currentSelectionKey,
+              text: fr.admin.batchStatus.success(count, fr.status[toStatus]),
+            })
+          }}
+          onClose={closeBatchStatus}
+        />
       )}
     </div>
   )
