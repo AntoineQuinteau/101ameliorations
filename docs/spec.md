@@ -29,9 +29,9 @@ Un utilisateur = un email vérifié. Pas de mot de passe (OTP par email). Les r�
 | Modifier / supprimer / masquer **n'importe quel** signalement, photo, commentaire           |            |            | ✓                  |                     | ✓       |
 | Statuts de tri : `rejected`, `duplicate`, `transmitted`, retour à `new`                     |            |            | ✓                  |                     | ✓       |
 | Statuts de traitement : `acknowledged`, `in_progress`, `resolved`                           |            |            |                    | ✓                   | ✓       |
+| Validation : `validated`, renvoi de `resolved` / `validated` à `in_progress`                |            |            | ✓                  |                     | ✓       |
 | Changer le statut d'une sélection (par lot, dans la limite de ses transitions, §3)          |            |            | ✓                  | ✓                   | ✓       |
 | Transmettre une sélection à une collectivité, relancer (§6.6)                               |            |            | ✓                  |                     | ✓       |
-| Validation : `validated`, renvoi de `resolved` / `validated` à `in_progress`                |            |            | ✓                  |                     | ✓       |
 | Voir l'email de l'auteur d'un signalement (pour le recontacter)                             |            |            | ✓                  | ✓                   | ✓       |
 | Export CSV / GeoJSON                                                                        | ✓ (public) | ✓          | ✓                  | ✓                   | ✓       |
 | Gérer les rôles                                                                             |            |            |                    |                     | ✓       |
@@ -58,8 +58,9 @@ validated ──(moderator)──> resolved   (erreur de validation)
 rejected | duplicate | transmitted ──(moderator)──> new   (erreur de tri)
 ```
 
-Une **relance** n'est pas un changement de statut : un signalement `transmitted` transmis de nouveau reste `transmitted`, et l'envoi est inscrit au journal des transmissions (§4, §6.6). Une relance n'est possible que 30 jours au moins après la dernière transmission du signalement.
 `validated` est le dernier état : seule l'association (moderator/admin) valide une résolution, la collectivité ne peut ni valider ni toucher un signalement validé. Un signalement `validated` garde son `resolved_at` et se comporte comme `resolved` sur la carte (atténué, masqué après 90 jours).
+
+Une **relance** n'est pas un changement de statut : un signalement `transmitted` transmis de nouveau reste `transmitted`, et l'envoi est inscrit au journal des transmissions (§4, §6.6). Une relance n'est possible que 30 jours au moins après la dernière transmission du signalement.
 
 Un signalement `duplicate` référence l'original (`duplicate_of`) ; l'app affiche « voir le signalement original ».
 
