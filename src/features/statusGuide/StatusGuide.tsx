@@ -109,7 +109,8 @@ function ArrowGroup({
  * statuses first, then who does what (roles, who may change a status, the
  * full permissions table) for those who want the whole picture.
  *
- * `forStaff` adds the one staff-only line (the triage queue on `/admin`).
+ * `forStaff` adds what only staff need: the triage queue on `/admin` and the
+ * step-by-step transmission procedure (spec §6.6).
  * Static content; every label comes from `fr`, and the status graph is drawn
  * from the same arrows the status menu uses. */
 export function StatusGuide({ forStaff = false }: { forStaff?: boolean }) {
@@ -154,6 +155,21 @@ export function StatusGuide({ forStaff = false }: { forStaff?: boolean }) {
       </Section>
 
       <p className="rounded-md bg-teal-50 p-3 text-teal-900">{guide.confirmTip}</p>
+
+      {forStaff && (
+        <Section title={guide.transmissionProcedure.title}>
+          <ol className="flex list-decimal flex-col gap-2 pl-5">
+            {guide.transmissionProcedure.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          {guide.transmissionProcedure.notes.map((note) => (
+            <p key={note} className="text-neutral-500">
+              {note}
+            </p>
+          ))}
+        </Section>
+      )}
 
       <Section title={guide.whoTitle}>
         <SubSection title={guide.roles.title}>

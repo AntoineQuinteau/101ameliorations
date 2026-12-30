@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { supabase } from '../lib/supabase'
 import { reportFromRow, type Report, type ReportStatus } from '../types/report'
+import { fetchTransmissionDates, type TransmissionDates } from './transmissions'
 
 // Ids per `in.(...)` filter. PostgREST reads filters from the URL, and 1,000
 // UUIDs (37 characters each) would make a request line too long for the
@@ -50,63 +51,46 @@ export async function changeReportsStatus(
   return data
 }
 
-// Reports per request for the CSV extras below, smaller than
-// IDS_PER_REQUEST because those requests return several rows per report and
-// PostgREST silently caps a response at 1,000 rows (supabase/config.toml
-// `max_rows`): 50 reports with at most 12 photos each stay well under it.
-const REPORTS_PER_EXTRAS_REQUEST = 50
+// Reports per request for the photo counts below: PostgREST silently caps a
+// response at 1,000 rows (supabase/config.toml `max_rows`), and 50 reports
+// with at most 12 photos each stay well under it.
+const REPORTS_PER_PHOTOS_REQUEST = 50
 
 const photoRowSchema = z.object({ report_id: z.string() })
-const transmissionRowSchema = z.object({ report_id: z.string(), created_at: z.string() })
 
-export interface TransmissionCsvExtras {
+export interface TransmissionCsvExtras extends TransmissionDates {
   photosCount: number
-  firstTransmittedAt: string | null
-  lastTransmittedAt: string | null
 }
 
 /** What the transmission CSV (spec §6.6) needs beyond a `reports_public` row:
- * each report's photo count and its first and last transmission dates. Until
- * the transmission log exists (spec §9 step 11), a transmission is a status
- * change to `transmitted` — the same rows that log will be backfilled from.
- * Both tables are public reads. */
+ * each report's photo count, and its first and last transmission dates from
+ * the transmission log. Both are public reads. */
 export async function fetchTransmissionCsvExtras(
   ids: readonly string[],
 ): Promise<Map<string, TransmissionCsvExtras>> {
-  const extras = new Map<string, TransmissionCsvExtras>(
-    ids.map((id) => [id, { photosCount: 0, firstTransmittedAt: null, lastTransmittedAt: null }]),
-  )
-
-  await Promise.all(
-    chunks(ids, REPORTS_PER_EXTRAS_REQUEST).map(async (chunk) => {
-      const [photos, transmissions] = await Promise.all([
-        supabase.from('report_photos').select('report_id').in('report_id', chunk),
-        supabase
-          .from('status_changes')
-          .select('report_id, created_at')
-          .eq('to_status', 'transmitted')
-          .in('report_id', chunk),
-      ])
-      if (photos.error) throw photos.error
-      if (transmissions.error) throw transmissions.error
-
-      for (const row of photos.data) {
-        const entry = extras.get(photoRowSchema.parse(row).report_id)
-        if (entry) entry.photosCount += 1
-      }
-      for (const row of transmissions.data) {
-        const parsed = transmissionRowSchema.parse(row)
-        const entry = extras.get(parsed.report_id)
-        if (!entry) continue
-        if (entry.firstTransmittedAt === null || parsed.created_at < entry.firstTransmittedAt) {
-          entry.firstTransmittedAt = parsed.created_at
-        }
-        if (entry.lastTransmittedAt === null || parsed.created_at > entry.lastTransmittedAt) {
-          entry.lastTransmittedAt = parsed.created_at
-        }
+  const photoCounts = new Map<string, number>(ids.map((id) => [id, 0]))
+  const [dates] = await Promise.all([
+    fetchTransmissionDates(ids),
+    ...chunks(ids, REPORTS_PER_PHOTOS_REQUEST).map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('report_photos')
+        .select('report_id')
+        .in('report_id', chunk)
+      if (error) throw error
+      for (const row of data) {
+        const id = photoRowSchema.parse(row).report_id
+        photoCounts.set(id, (photoCounts.get(id) ?? 0) + 1)
       }
     }),
+  ])
+  return new Map(
+    ids.map((id) => [
+      id,
+      {
+        photosCount: photoCounts.get(id) ?? 0,
+        firstTransmittedAt: dates.get(id)?.firstTransmittedAt ?? null,
+        lastTransmittedAt: dates.get(id)?.lastTransmittedAt ?? null,
+      },
+    ]),
   )
-
-  return extras
 }

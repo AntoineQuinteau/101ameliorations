@@ -32,10 +32,7 @@ describe('selectionKey', () => {
 
 describe('batchTargetStatuses', () => {
   it('offers a moderator the sorting statuses for new reports, never transmitted', () => {
-    expect(batchTargetStatuses('moderator', [{ status: 'new' }])).toEqual([
-      'rejected',
-      'duplicate',
-    ])
+    expect(batchTargetStatuses('moderator', [{ status: 'new' }])).toEqual(['rejected', 'duplicate'])
   })
 
   it('unites the targets of every selected status, in lifecycle order', () => {

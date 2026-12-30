@@ -191,6 +191,8 @@ export const fr = {
       historyTitle: 'Historique des statuts',
       historyLoadError: "Impossible de charger l'historique.",
       createdStep: 'Signalement créé',
+      remindedStep: 'Relancé',
+      remindedNote: 'Le signalement a de nouveau été transmis à la collectivité.',
       changeStatusTitle: 'Changer le statut',
       newStatusLabel: 'Nouveau statut',
       noteLabel: 'Note (facultative)',
@@ -504,7 +506,57 @@ export const fr = {
       export: 'Exporter la sélection',
       exporting: 'Export…',
       exportError: "Impossible d'exporter la sélection.",
+      transmit: 'Transmettre',
       clear: 'Tout désélectionner',
+    },
+    transmission: {
+      openForCommune: 'Transmettre à la commune',
+      chooseCommuneFirst: 'Choisissez une commune dans les filtres pour la transmettre.',
+      title: 'Transmettre à une collectivité',
+      commune: (name: string) => `Commune : ${name}`,
+      severalCommunes: 'Sélection sur plusieurs communes',
+      scopeLegend: 'Signalements à transmettre',
+      scopeNew: 'Nouveaux seulement',
+      scopeNewAndReminders: 'Nouveaux et relances',
+      scopeNewAndRemindersHint: 'Relance des signalements transmis il y a 30 jours ou plus.',
+      loading: 'Calcul de la liste…',
+      loadError: 'Impossible de calculer la liste.',
+      retry: 'Réessayer',
+      counts: (toTransmit: number, reminders: number) =>
+        `${toTransmit === 1 ? '1 nouveau signalement' : `${toTransmit} nouveaux signalements`}, ${reminders === 1 ? '1 relance' : `${reminders} relances`}`,
+      nothingToTransmit: 'Aucun signalement à transmettre.',
+      excludedTitle: (count: number) =>
+        count === 1
+          ? '1 signalement de la sélection ne peut être ni transmis ni relancé et sera laissé de côté :'
+          : `${count} signalements de la sélection ne peuvent être ni transmis ni relancés et seront laissés de côté :`,
+      excludedStatus: (ref: string, title: string, status: string) =>
+        `${ref} — ${title} (${status})`,
+      excludedTooRecent: (ref: string, title: string, date: string) =>
+        `${ref} — ${title} (transmis le ${date}, relance possible 30 jours après)`,
+      excludedMore: (count: number) => (count === 1 ? 'et 1 autre' : `et ${count} autres`),
+      recipientLabel: 'Destinataire',
+      recipientPlaceholder: 'Ex. : Mairie d’Anglet — service voirie',
+      recipientInvalid: 'Indiquez le destinataire (2 à 200 caractères).',
+      noteLabel: 'Note (facultative, visible de l’équipe seulement)',
+      invalidNote: 'La note ne doit pas dépasser 500 caractères.',
+      downloadStep: '1. Télécharger le fichier',
+      download: 'Télécharger le CSV',
+      downloading: 'Préparation…',
+      downloadAgain: 'Télécharger de nouveau',
+      downloadError: 'Impossible de préparer le fichier.',
+      frozen: 'La liste est figée sur le fichier téléchargé.',
+      confirmStep: '2. Confirmer l’envoi',
+      confirmQuestion: (toTransmit: number, reminders: number, recipient: string) =>
+        `${toTransmit === 1 ? '1 signalement passera' : `${toTransmit} signalements passeront`} à « Transmis », ${reminders === 1 ? '1 relance sera enregistrée' : `${reminders} relances seront enregistrées`}. Confirmez-vous avoir envoyé le fichier à ${recipient || '…'} ?`,
+      confirm: 'Confirmer l’envoi',
+      confirmDisabledHint: 'Téléchargez d’abord le fichier et envoyez-le.',
+      submitting: 'Enregistrement…',
+      error:
+        'Rien n’a été enregistré : un signalement a pu changer entre-temps. Recalculez la liste, puis téléchargez de nouveau le fichier.',
+      recompute: 'Recalculer la liste',
+      cancel: 'Annuler',
+      success: (toTransmit: number, reminders: number, recipient: string) =>
+        `Transmission à ${recipient} enregistrée : ${toTransmit === 1 ? '1 signalement transmis' : `${toTransmit} signalements transmis`}, ${reminders === 1 ? '1 relance' : `${reminders} relances`}.`,
     },
     batchStatus: {
       title: 'Changer le statut de la sélection',
@@ -751,6 +803,21 @@ export const fr = {
     },
     triageNote:
       "Un signalement « Nouveau » depuis plus de 7 jours apparaît dans l'onglet « À trier ».",
+    transmissionProcedure: {
+      title: 'Transmettre à une commune',
+      steps: [
+        'Dans l’onglet « Signalements », choisissez la commune dans le filtre « Commune », puis cliquez sur « Transmettre à la commune ». Vous pouvez aussi sélectionner des signalements à la main et cliquer sur « Transmettre » dans la barre d’actions.',
+        'Choisissez « Nouveaux seulement », ou « Nouveaux et relances » pour renvoyer aussi les signalements déjà transmis il y a 30 jours ou plus. La boîte indique ce qui sera transmis et ce qui sera laissé de côté.',
+        'Indiquez le destinataire (par exemple « Mairie d’Anglet — service voirie ») : les destinataires déjà utilisés pour cette commune sont proposés. La note est facultative et reste interne à l’équipe.',
+        'Téléchargez le CSV. Le téléchargement fige la liste : la confirmation portera exactement sur ces signalements.',
+        'Envoyez le fichier par mail au destinataire, depuis votre messagerie.',
+        'Revenez sur la boîte et confirmez l’envoi. Les nouveaux signalements passent à « Transmis » ; les relances sont datées sur leur page (étape « Relancé »). Le destinataire n’est jamais affiché publiquement.',
+      ],
+      notes: [
+        '« Transmis » ne s’obtient que par cette procédure : il n’est pas proposé dans les changements de statut, sur la page d’un signalement comme pour une sélection.',
+        'Si la confirmation est refusée (un signalement a changé entre-temps), rien n’est enregistré : recalculez la liste, téléchargez de nouveau le fichier et renvoyez-le.',
+      ],
+    },
     confirmTip:
       'Vous constatez un problème déjà signalé ? Confirmez-le (+1) depuis sa page plutôt que de le signaler à nouveau : le nombre de confirmations aide à prioriser les interventions.',
     whoTitle: 'Qui fait quoi',
