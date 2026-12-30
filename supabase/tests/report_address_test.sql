@@ -4,7 +4,7 @@
 -- Run with `npx supabase test db`. UUID range 66666666-..., disjoint from the
 -- other tests and the seed.
 begin;
-select plan(19);
+select plan(20);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -154,6 +154,22 @@ select throws_ok(
   'P0001', 'p_items must be an array of at most 1000 items',
   'p_items must be an array'
 );
+
+-- ---------- service_role (backfill script): fill ----------
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+reset role;
+set local role service_role;
+select is(
+  public.fill_report_addresses(
+    (select jsonb_agg(jsonb_build_object('id', id, 'lat', lat, 'lng', lng, 'address', 'Rue du Backfill'))
+       from public.reports_public where title = 'Address created without')),
+  1,
+  'the service role can fill addresses (one-off backfill)'
+);
+reset role;
+select set_config('request.jwt.claims',
+  '{"sub":"66666666-0000-4000-8000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
 
 -- ---------- moving the point clears the address ----------
 update public.reports set location = 'SRID=4326;POINT(-1.48 43.49)'

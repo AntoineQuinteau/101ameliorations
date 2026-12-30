@@ -9,8 +9,9 @@
 --
 -- Written only by:
 --   - create_report (the address the client resolved at creation);
---   - fill_report_addresses (staff, at transmission CSV export time, for the
---     reports still at null: this is also the backfill of older reports);
+--   - fill_report_addresses: staff at transmission CSV export time, for the
+--     reports still at null, and the one-off backfill of older reports
+--     (scripts/backfill-report-addresses.ts, run with the service key);
 --   - this migration's trigger, which clears it whenever the position moves,
 --     so an address never outlives the point it describes.
 -- A plain update of the column is refused.
@@ -162,7 +163,9 @@ as $function$
 declare
   filled integer;
 begin
-  if coalesce(public.current_user_role(), 'user') not in ('moderator', 'admin') then
+  -- service_role: the one-off backfill (scripts/backfill-report-addresses.ts).
+  if coalesce(auth.role(), '') <> 'service_role'
+     and coalesce(public.current_user_role(), 'user') not in ('moderator', 'admin') then
     raise exception 'only a moderator or an admin can fill report addresses';
   end if;
   if coalesce(jsonb_typeof(p_items), '') <> 'array' then
