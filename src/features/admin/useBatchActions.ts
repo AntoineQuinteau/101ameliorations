@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAdminReportsForSelection, type AdminReportFilters } from '../../api/admin'
 import { changeReportsStatus, fetchTransmissionCsvExtras } from '../../api/batch'
 import { adminReportKeys, reportKeys, statusChangeKeys } from '../../api/queryKeys'
+import { resolveReportAddresses } from '../../api/reportAddresses'
 import type { Report, ReportStatus } from '../../types/report'
 import { downloadTextFile } from '../../utils/download'
 import type { AdminSort } from './adminFilterParams'
@@ -51,17 +52,23 @@ export function useSelectionExport() {
   return useMutation({
     mutationFn: async (reports: readonly Report[]) => {
       const sorted = [...reports].sort((a, b) => a.number - b.number)
-      const extras = await fetchTransmissionCsvExtras(sorted.map((report) => report.id))
+      const [extras, { addresses, unresolvedCount }] = await Promise.all([
+        fetchTransmissionCsvExtras(sorted.map((report) => report.id)),
+        resolveReportAddresses(sorted),
+      ])
       const rows = sorted.map((report) => {
         const reportExtras = extras.get(report.id)
         if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
-        return { report, extras: reportExtras }
+        return { report, extras: reportExtras, address: addresses.get(report.id) ?? null }
       })
       downloadTextFile(
         transmissionCsvFileName(sorted, new Date()),
         'text/csv;charset=utf-8',
         toTransmissionCsv(rows, window.location.origin),
       )
+      // A failed address lookup never blocks the export (spec §6.6): the
+      // cells stay empty and the bar says how many.
+      return { unresolvedAddressCount: unresolvedCount }
     },
   })
 }

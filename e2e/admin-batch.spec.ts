@@ -106,7 +106,7 @@ test('a moderator exports a selection and changes its status by batch', async ({
   )
   const csv = await readFile(await download.path(), 'utf8')
   const lines = csv.replace(/^\uFEFF/, '').split('\r\n')
-  expect(lines[0]).toMatch(/^Référence;Fiche;Créé le;/)
+  expect(lines[0]).toMatch(/^Référence;Lien fiche;Latitude;Longitude;Adresse;Commune;/)
   expect(lines.slice(1).map((line) => line.split(';')[0])).toEqual(
     [first, second, third].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
   )

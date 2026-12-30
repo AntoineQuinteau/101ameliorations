@@ -628,6 +628,7 @@ export function AdminReportTable() {
           canChangeStatus={canChangeStatus}
           isExporting={selectionExport.isPending}
           exportError={selectionExport.isError}
+          unresolvedAddressCount={selectionExport.data?.unresolvedAddressCount ?? 0}
           changeStatusButtonRef={changeStatusButtonRef}
           onChangeStatus={() => {
             setBatchSuccess(null)

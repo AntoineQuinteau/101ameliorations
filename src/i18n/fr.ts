@@ -504,6 +504,10 @@ export const fr = {
       export: 'Exporter la sélection',
       exporting: 'Export…',
       exportError: "Impossible d'exporter la sélection.",
+      exportMissingAddresses: (count: number) =>
+        count === 1
+          ? "Export terminé, mais l'adresse d'1 signalement n'a pas pu être trouvée : sa cellule « Adresse » est vide. Réessayez plus tard pour la compléter."
+          : `Export terminé, mais l'adresse de ${count} signalements n'a pas pu être trouvée : leurs cellules « Adresse » sont vides. Réessayez plus tard pour les compléter.`,
       clear: 'Tout désélectionner',
     },
     batchStatus: {
@@ -538,21 +542,22 @@ export const fr = {
       // Header order is the column order of the file (spec §6.6).
       columns: {
         ref: 'Référence',
-        link: 'Fiche',
-        createdAt: 'Créé le',
+        link: 'Lien fiche',
+        lat: 'Latitude',
+        lng: 'Longitude',
+        address: 'Adresse',
         commune: 'Commune',
         category: 'Catégorie',
         importance: 'Importance',
+        status: 'Statut',
         title: 'Titre',
         description: 'Description',
-        proposedSolution: 'Solution proposée',
-        lat: 'Latitude',
-        lng: 'Longitude',
-        confirmationsCount: 'Confirmations',
-        photosCount: 'Photos',
-        status: 'Statut',
+        createdAt: 'Créé le',
         firstTransmittedAt: 'Première transmission',
         lastTransmittedAt: 'Dernière transmission',
+        proposedSolution: 'Solution proposée',
+        confirmationsCount: 'Confirmations',
+        photosCount: 'Photos',
       },
       fileNameMixedCommunes: 'selection',
     },
