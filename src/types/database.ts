@@ -478,6 +478,53 @@ export type Database = {
           },
         ]
       }
+      report_transmissions: {
+        Row: {
+          batch_id: string | null
+          id: string
+          is_reminder: boolean
+          report_id: string
+          transmitted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id?: string | null
+          id?: string
+          is_reminder: boolean
+          report_id: string
+          transmitted_at?: string
+        }
+        Update: {
+          batch_id?: string | null
+          id?: string
+          is_reminder?: boolean
+          report_id?: string
+          transmitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'report_transmissions_batch_id_fkey'
+            columns: ['batch_id']
+            isOneToOne: false
+            referencedRelation: 'transmission_batches'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_transmissions_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'report_transmissions_report_id_fkey'
+            columns: ['report_id']
+            isOneToOne: false
+            referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       reports: {
         Row: {
           author_id: string
@@ -641,6 +688,42 @@ export type Database = {
             columns: ['report_id']
             isOneToOne: false
             referencedRelation: 'reports_public'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      transmission_batches: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string
+          id: string
+          note: string | null
+          recipient: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          note?: string | null
+          recipient: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          note?: string | null
+          recipient?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transmission_batches_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
         ]
@@ -997,6 +1080,22 @@ export type Database = {
           medium: Database['public']['Enums']['campaign_medium']
           referrer_host: string
           source: string
+        }[]
+      }
+      transmission_recipients: {
+        Args: { insee_code: string }
+        Returns: {
+          last_used_at: string
+          recipient: string
+        }[]
+      }
+      transmission_reminder_delay: { Args: Record<PropertyKey, never>; Returns: string }
+      transmit_reports: {
+        Args: { note?: string; recipient: string; report_ids: string[] }
+        Returns: {
+          batch_id: string
+          reminder_count: number
+          transmitted_count: number
         }[]
       }
     }

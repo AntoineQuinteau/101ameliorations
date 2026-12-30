@@ -10,7 +10,7 @@ import { fr } from '../../i18n/fr'
 import { canDeleteReport, canEditReport } from '../../lib/reportPermissions'
 import { displayActor, statusTone, importanceTone } from '../../lib/reportPresentation'
 import { formatReportRef, reportPath } from '../../lib/reportRef'
-import { allowedNextStatuses } from '../../lib/reportTransitions'
+import { manualNextStatuses } from '../../lib/reportTransitions'
 import { reportCategoryLabel, type ReportStatus } from '../../types/report'
 import type { NewReportForm } from '../newReport/newReportSchemas'
 import { formatDate } from '../../utils/formatDate'
@@ -174,7 +174,7 @@ function ReportDetailContent({
   const canDelete = report ? canDeleteReport(role, isAuthor, report.status) : false
   const canEdit = report ? canEditReport(role, isAuthor, report.status) : false
   const canSeeAuthorContact = role === 'moderator' || role === 'authority' || role === 'admin'
-  const nextStatuses = role && report ? allowedNextStatuses(role, report.status) : []
+  const nextStatuses = role && report ? manualNextStatuses(role, report.status) : []
 
   function handleChangeStatus(toStatus: ReportStatus, note: string | null) {
     changeStatusMutation.mutate({ toStatus, note }, { onSuccess: () => setIsChangingStatus(false) })

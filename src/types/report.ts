@@ -79,6 +79,9 @@ export const reportSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   resolvedAt: z.string().nullable(),
+  /** INSEE code of the commune the report is in, null outside the service
+   * area's communes. */
+  inseeCode: z.string().nullable(),
   communeName: z.string().nullable(),
   authorDisplayName: z.string().nullable(),
   authorOrganization: z.string().nullable(),
@@ -108,6 +111,8 @@ const reportRowSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   resolved_at: z.string().nullable(),
+  // Optional: rows read before the column was selected everywhere stay valid.
+  insee_code: z.string().nullish(),
   commune_name: z.string().nullable(),
   author_display_name: z.string().nullable(),
   author_organization: z.string().nullable(),
@@ -137,6 +142,7 @@ export function reportFromRow(row: unknown): Report {
     createdAt: parsed.created_at,
     updatedAt: parsed.updated_at,
     resolvedAt: parsed.resolved_at,
+    inseeCode: parsed.insee_code ?? null,
     communeName: parsed.commune_name,
     authorDisplayName: parsed.author_display_name,
     authorOrganization: parsed.author_organization,

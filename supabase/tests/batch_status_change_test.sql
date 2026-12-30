@@ -35,8 +35,9 @@ update public.profiles set role = 'admin'
  where id = '55555555-0000-4000-8000-000000000004';
 alter table public.profiles enable trigger profiles_guard_role;
 
--- 01-03: new (moderator batch to transmitted).
+-- 01-03: new (moderator batch to rejected).
 -- 04:    acknowledged (mixed into a moderator batch: forbidden for a moderator).
+-- 10:    transmitted (authority batch to acknowledged).
 -- 05-06: new (authority batch to acknowledged).
 -- 07:    new (admin batch, with 08).
 -- 08:    in_progress (admin batch to resolved, with 07: new -> resolved is forbidden).
@@ -54,7 +55,8 @@ from (values
   ('55555555-1111-4000-8000-000000000006', 'Batch report 06', 'new'),
   ('55555555-1111-4000-8000-000000000007', 'Batch report 07', 'new'),
   ('55555555-1111-4000-8000-000000000008', 'Batch report 08', 'in_progress'),
-  ('55555555-1111-4000-8000-000000000009', 'Batch report 09', 'in_progress')
+  ('55555555-1111-4000-8000-000000000009', 'Batch report 09', 'in_progress'),
+  ('55555555-1111-4000-8000-000000000010', 'Batch report 10', 'transmitted')
 ) as r (id, title, status);
 
 -- Grants ---------------------------------------------------------------------
@@ -75,9 +77,9 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 
 select throws_ok(
-  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'transmitted', null) $$,
+  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'rejected', null) $$,
   null, null,
-  '3. a user cannot transmit reports by batch'
+  '3. a user cannot reject reports by batch'
 );
 select throws_ok(
   $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'acknowledged', null) $$,
@@ -103,7 +105,7 @@ select throws_ok(
        '55555555-1111-4000-8000-000000000001',
        '55555555-1111-4000-8000-000000000002',
        '55555555-1111-4000-8000-000000000004'
-     ]::uuid[], 'transmitted', null) $$,
+     ]::uuid[], 'rejected', null) $$,
   null, null,
   '6. a moderator batch that includes an acknowledged report is refused'
 );
@@ -130,17 +132,17 @@ select throws_ok(
   $$ select change_reports_status(array[
        '55555555-1111-4000-8000-000000000001',
        '55555555-ffff-4000-8000-000000000000'
-     ]::uuid[], 'transmitted', null) $$,
+     ]::uuid[], 'rejected', null) $$,
   null, null,
   '10. a batch naming an unknown report is refused'
 );
 select throws_ok(
-  $$ select change_reports_status(array[]::uuid[], 'transmitted', null) $$,
+  $$ select change_reports_status(array[]::uuid[], 'rejected', null) $$,
   null, null,
   '11. an empty batch is refused'
 );
 select throws_ok(
-  $$ select change_reports_status(null, 'transmitted', null) $$,
+  $$ select change_reports_status(null, 'rejected', null) $$,
   null, null,
   '12. a null batch is refused'
 );
@@ -148,24 +150,24 @@ select throws_ok(
   $$ select change_reports_status(array[
        '55555555-1111-4000-8000-000000000001',
        '55555555-1111-4000-8000-000000000001'
-     ]::uuid[], 'transmitted', null) $$,
+     ]::uuid[], 'rejected', null) $$,
   null, null,
   '13. a batch listing a report twice is refused'
 );
 select throws_ok(
-  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001', null]::uuid[], 'transmitted', null) $$,
+  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001', null]::uuid[], 'rejected', null) $$,
   null, null,
   '14. a batch with a null report is refused'
 );
 select throws_ok(
   $$ select change_reports_status(
        (select array_agg(gen_random_uuid()) from generate_series(1, 1001)),
-       'transmitted', null) $$,
+       'rejected', null) $$,
   null, null,
   '15. a batch of more than 1000 reports is refused'
 );
 select throws_ok(
-  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'transmitted', repeat('x', 501)) $$,
+  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'rejected', repeat('x', 501)) $$,
   null, null,
   '16. a note over 500 characters is refused'
 );
@@ -174,34 +176,34 @@ select is(
     '55555555-1111-4000-8000-000000000001',
     '55555555-1111-4000-8000-000000000002',
     '55555555-1111-4000-8000-000000000003'
-  ]::uuid[], 'transmitted', ' Envoi groupe '),
+  ]::uuid[], 'rejected', ' Hors perimetre '),
   3,
-  '17. a moderator can transmit three new reports by batch, and gets the count back'
+  '17. a moderator can reject three new reports by batch, and gets the count back'
 );
 select is(
   (select count(*)::int from public.reports
     where id in ('55555555-1111-4000-8000-000000000001',
                  '55555555-1111-4000-8000-000000000002',
                  '55555555-1111-4000-8000-000000000003')
-      and status = 'transmitted'),
+      and status = 'rejected'),
   3,
-  '18. the three reports are now transmitted'
+  '18. the three reports are now rejected'
 );
 select is(
   (select count(*)::int from public.status_changes
     where report_id in ('55555555-1111-4000-8000-000000000001',
                         '55555555-1111-4000-8000-000000000002',
                         '55555555-1111-4000-8000-000000000003')
-      and from_status = 'new' and to_status = 'transmitted'
+      and from_status = 'new' and to_status = 'rejected'
       and changed_by = '55555555-0000-4000-8000-000000000002'
-      and note = 'Envoi groupe'),
+      and note = 'Hors perimetre'),
   3,
   '19. one history row per report, with the actor and the trimmed common note'
 );
 select throws_ok(
-  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000001']::uuid[], 'transmitted', null) $$,
+  $$ select change_reports_status(array['55555555-1111-4000-8000-000000000005']::uuid[], 'transmitted', null) $$,
   null, null,
-  '20. transmitting an already transmitted report is refused (from = to)'
+  '20. a moderator cannot move reports to transmitted by batch (only transmit_reports can)'
 );
 
 -- Authority ------------------------------------------------------------------
@@ -231,7 +233,7 @@ select is(
   change_reports_status(array[
     '55555555-1111-4000-8000-000000000005',
     '55555555-1111-4000-8000-000000000006',
-    '55555555-1111-4000-8000-000000000001'
+    '55555555-1111-4000-8000-000000000010'
   ]::uuid[], 'acknowledged', null),
   3,
   '24. an authority can acknowledge new and transmitted reports by batch'
@@ -240,7 +242,7 @@ select is(
   (select count(*)::int from public.status_changes
     where report_id in ('55555555-1111-4000-8000-000000000005',
                         '55555555-1111-4000-8000-000000000006',
-                        '55555555-1111-4000-8000-000000000001')
+                        '55555555-1111-4000-8000-000000000010')
       and to_status = 'acknowledged' and note is null),
   3,
   '25. without a note, each history row has a null note'

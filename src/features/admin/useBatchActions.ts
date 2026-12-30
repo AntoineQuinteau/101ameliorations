@@ -44,24 +44,25 @@ export function useBatchStatusChange() {
   })
 }
 
-/** Downloads the selection as the transmission CSV (spec §6.6), without
- * changing any status. Lines in reference order, the order an authority
- * would look a report up in. */
-export function useSelectionExport() {
-  return useMutation({
-    mutationFn: async (reports: readonly Report[]) => {
-      const sorted = [...reports].sort((a, b) => a.number - b.number)
-      const extras = await fetchTransmissionCsvExtras(sorted.map((report) => report.id))
-      const rows = sorted.map((report) => {
-        const reportExtras = extras.get(report.id)
-        if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
-        return { report, extras: reportExtras }
-      })
-      downloadTextFile(
-        transmissionCsvFileName(sorted, new Date()),
-        'text/csv;charset=utf-8',
-        toTransmissionCsv(rows, window.location.origin),
-      )
-    },
+/** Downloads `reports` as the transmission CSV (spec §6.6). Lines in
+ * reference order, the order an authority would look a report up in. */
+export async function downloadTransmissionCsv(reports: readonly Report[]): Promise<void> {
+  const sorted = [...reports].sort((a, b) => a.number - b.number)
+  const extras = await fetchTransmissionCsvExtras(sorted.map((report) => report.id))
+  const rows = sorted.map((report) => {
+    const reportExtras = extras.get(report.id)
+    if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
+    return { report, extras: reportExtras }
   })
+  downloadTextFile(
+    transmissionCsvFileName(sorted, new Date()),
+    'text/csv;charset=utf-8',
+    toTransmissionCsv(rows, window.location.origin),
+  )
+}
+
+/** Downloads the selection as the transmission CSV, without changing any
+ * status. */
+export function useSelectionExport() {
+  return useMutation({ mutationFn: downloadTransmissionCsv })
 }

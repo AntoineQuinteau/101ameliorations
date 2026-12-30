@@ -37,6 +37,15 @@ export const statusChangeKeys = {
   byReport: (reportId: string) => [...statusChangeKeys.all, 'byReport', reportId] as const,
 }
 
+export const transmissionKeys = {
+  all: ['transmissions'] as const,
+  // A report's reminders, for its public timeline.
+  reminders: (reportId: string) => [...transmissionKeys.all, 'reminders', reportId] as const,
+  recipients: (inseeCode: string) => [...transmissionKeys.all, 'recipients', inseeCode] as const,
+  // What a transmission dialog would send, for its source and scope.
+  plan: (sourceKey: string) => [...transmissionKeys.all, 'plan', sourceKey] as const,
+}
+
 export const adminReportKeys = {
   all: ['adminReports'] as const,
   list: (filtersKey: string, sortKey: string, page: number) =>
