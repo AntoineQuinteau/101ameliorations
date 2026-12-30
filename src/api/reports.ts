@@ -6,6 +6,7 @@ import {
   type ReportCategory,
   type ReportImportance,
 } from '../types/report'
+import { reverseGeocodeAddress } from './geocoding'
 import { removeReportPhotoObjects } from './reportPhotos'
 
 /** Reports visible in a map viewport, via the `reports_in_bbox` RPC (already excludes
@@ -87,8 +88,14 @@ export interface CreateReportInput {
 
 /** Creates a report via the `create_report` RPC (builds the PostGIS point
  * server-side and hands back the row shaped like `reports_public`, since a
- * plain insert on `reports` can do neither — see the migration). */
+ * plain insert on `reports` can do neither — see the migration).
+ *
+ * The report's postal address (spec §6.6) is reverse geocoded first and
+ * stored with it. A failed lookup (bounded by a short timeout) never blocks
+ * the creation: the address stays unresolved and the transmission CSV
+ * export resolves it later. */
 export async function createReport(input: CreateReportInput): Promise<Report> {
+  const address = await reverseGeocodeAddress(input.lat, input.lng)
   const { data, error } = await supabase.rpc('create_report', {
     lat: input.lat,
     lng: input.lng,
@@ -102,6 +109,8 @@ export async function createReport(input: CreateReportInput): Promise<Report> {
     description: input.description as string,
     category_other: input.categoryOther as string,
     proposed_solution: input.proposedSolution as string,
+    // Omitted rather than null when the lookup failed: the RPC's default.
+    ...(address === null ? {} : { address }),
   })
   if (error) throw error
   return reportFromRow(data)
