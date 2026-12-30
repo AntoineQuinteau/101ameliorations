@@ -769,6 +769,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      change_reports_status: {
+        Args: {
+          note?: string
+          report_ids: string[]
+          to_status: Database['public']['Enums']['report_status']
+        }
+        Returns: number
+      }
       create_campaign_link: {
         Args: {
           p_campaign: string

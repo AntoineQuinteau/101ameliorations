@@ -2,10 +2,17 @@ import { fr } from '../i18n/fr'
 import { reportCategoryLabel, type ExportReport } from '../types/report'
 import { formatNumericDateTime } from './formatDate'
 
-type CsvValue = string | number | null
+export type CsvValue = string | number | null
 type CsvColumnKey = keyof typeof fr.export.csvColumns
 
-function optionalDate(isoDate: string | null): string | null {
+/** A CSV column: its French header and how to read its value from a row. */
+export interface CsvColumn<Row> {
+  header: string
+  value: (row: Row) => CsvValue
+}
+
+/** A date for a CSV cell (see `formatNumericDateTime`), empty when absent. */
+export function optionalDate(isoDate: string | null): string | null {
   return isoDate === null ? null : formatNumericDateTime(isoDate)
 }
 
@@ -42,7 +49,7 @@ const COLUMNS: Array<{ key: CsvColumnKey; value: (row: ExportReport) => CsvValue
 const SEPARATOR = ';'
 
 /** A coordinate with a decimal comma, as French-locale spreadsheets expect. */
-function frenchDecimal(value: number): string {
+export function frenchDecimal(value: number): string {
   return String(value).replace('.', ',')
 }
 
@@ -61,13 +68,24 @@ function escapeCsvField(value: CsvValue): string {
   return text
 }
 
-/** Builds a semicolon-separated CSV from export rows (spec §6.7). */
-export function toCsv(rows: ExportReport[]): string {
-  const header = COLUMNS.map((column) => escapeCsvField(fr.export.csvColumns[column.key])).join(
-    SEPARATOR,
-  )
+/** Builds a semicolon-separated, BOM-prefixed CSV meant to be opened in a
+ * French-locale spreadsheet: shared by the public export (spec §6.7) and the
+ * admin's transmission CSV (spec §6.6). */
+export function buildCsv<Row>(
+  columns: ReadonlyArray<CsvColumn<Row>>,
+  rows: readonly Row[],
+): string {
+  const header = columns.map((column) => escapeCsvField(column.header)).join(SEPARATOR)
   const lines = rows.map((row) =>
-    COLUMNS.map((column) => escapeCsvField(column.value(row))).join(SEPARATOR),
+    columns.map((column) => escapeCsvField(column.value(row))).join(SEPARATOR),
   )
   return BOM + [header, ...lines].join('\r\n')
+}
+
+/** Builds a semicolon-separated CSV from export rows (spec §6.7). */
+export function toCsv(rows: ExportReport[]): string {
+  return buildCsv(
+    COLUMNS.map((column) => ({ header: fr.export.csvColumns[column.key], value: column.value })),
+    rows,
+  )
 }
