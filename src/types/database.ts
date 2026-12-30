@@ -652,6 +652,7 @@ export type Database = {
     Views: {
       reports_public: {
         Row: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -738,6 +739,7 @@ export type Database = {
           to_status: Database['public']['Enums']['report_status']
         }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -832,6 +834,7 @@ export type Database = {
           title: string
         }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -912,6 +915,7 @@ export type Database = {
       reports_in_bbox: {
         Args: { max_lat: number; max_lng: number; min_lat: number; min_lng: number }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -949,6 +953,7 @@ export type Database = {
       reports_nearby: {
         Args: { origin_lat: number; origin_lng: number; radius_m: number }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null

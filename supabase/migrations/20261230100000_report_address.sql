@@ -23,6 +23,44 @@ comment on column public.reports.address is
   'House number and street, reverse geocoded from the position (BAN). '
   'null: not resolved yet; empty: no French address near the point.';
 
+-- ---------- reports_public: address, appended ----------
+-- Appended at the end so `create or replace` works and the functions
+-- returning this row type (create_report, reports_in_bbox, reports_nearby,
+-- change_report_status) keep working without being recreated.
+create or replace view public.reports_public
+  with (security_invoker = on) as
+select
+  k.id,
+  k.author_id,
+  extensions.st_y(k.location::extensions.geometry) as lat,
+  extensions.st_x(k.location::extensions.geometry) as lng,
+  k.category,
+  k.category_other,
+  k.importance,
+  k.status,
+  k.title,
+  k.description,
+  k.proposed_solution,
+  k.duplicate_of,
+  k.confirmations_count,
+  k.comments_count,
+  k.created_at,
+  k.updated_at,
+  k.resolved_at,
+  p.display_name as author_display_name,
+  p.organization as author_organization,
+  p.role         as author_role,
+  k.insee_code,
+  k.commune_name,
+  k.epci_siren,
+  k.epci_name,
+  k.number,
+  d.number       as duplicate_of_number,
+  k.address
+from public.reports k
+join public.profiles p on p.id = k.author_id
+left join public.reports d on d.id = k.duplicate_of;
+
 -- ---------- keep the address in step with the position ----------
 create or replace function public.maintain_report_address()
 returns trigger

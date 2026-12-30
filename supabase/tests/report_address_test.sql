@@ -4,7 +4,7 @@
 -- Run with `npx supabase test db`. UUID range 66666666-..., disjoint from the
 -- other tests and the seed.
 begin;
-select plan(18);
+select plan(19);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -62,6 +62,11 @@ select is(
   (select address from public.reports where title = 'Address created blank'),
   '',
   'create_report stores a blank address as resolved, with no French address'
+);
+select is(
+  (select address from public.reports_public where title = 'Address created'),
+  '7 Avenue Jean Rostand',
+  'reports_public exposes the address'
 );
 select is(
   (select count(*)::int from public.reports where title = 'Address created without' and address is null),
