@@ -31,12 +31,8 @@ describe('selectionKey', () => {
 })
 
 describe('batchTargetStatuses', () => {
-  it('offers a moderator the sorting statuses for new reports', () => {
-    expect(batchTargetStatuses('moderator', [{ status: 'new' }])).toEqual([
-      'transmitted',
-      'rejected',
-      'duplicate',
-    ])
+  it('offers a moderator the sorting statuses for new reports, never transmitted', () => {
+    expect(batchTargetStatuses('moderator', [{ status: 'new' }])).toEqual(['rejected', 'duplicate'])
   })
 
   it('unites the targets of every selected status, in lifecycle order', () => {
@@ -67,7 +63,7 @@ describe('splitByTransition', () => {
       { id: 'b', status: 'acknowledged' as const },
       { id: 'c', status: 'new' as const },
     ]
-    const { eligible, excluded } = splitByTransition('moderator', reports, 'transmitted')
+    const { eligible, excluded } = splitByTransition('moderator', reports, 'rejected')
     expect(eligible.map((report) => report.id)).toEqual(['a', 'c'])
     expect(excluded.map((report) => report.id)).toEqual(['b'])
   })
@@ -75,8 +71,8 @@ describe('splitByTransition', () => {
   it('excludes a report already at the target status', () => {
     const { eligible, excluded } = splitByTransition(
       'moderator',
-      [{ id: 'a', status: 'transmitted' as const }],
-      'transmitted',
+      [{ id: 'a', status: 'rejected' as const }],
+      'rejected',
     )
     expect(eligible).toEqual([])
     expect(excluded.map((report) => report.id)).toEqual(['a'])

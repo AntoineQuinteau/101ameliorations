@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { Constants } from '../types/database'
-import { allowedNextStatuses, canChangeReportStatus } from './reportTransitions'
+import { allowedNextStatuses, canChangeReportStatus, manualNextStatuses } from './reportTransitions'
 
 describe('canChangeReportStatus', () => {
   it('lets a moderator sort a new report to rejected or duplicate', () => {
@@ -122,5 +122,18 @@ describe('UI mirror of can_change_report_status()', () => {
 
   it.each(cases)('%s: %s -> %s matches the database', (role, from, to) => {
     expect(canChangeReportStatus(role, from, to)).toBe(allowed.has(`${role}:${from}>${to}`))
+  })
+})
+
+describe('manualNextStatuses', () => {
+  it('never offers transmitted, reached only by a transmission', () => {
+    expect(allowedNextStatuses('moderator', 'new')).toContain('transmitted')
+    expect(manualNextStatuses('moderator', 'new')).toEqual(['rejected', 'duplicate'])
+    expect(manualNextStatuses('admin', 'new')).not.toContain('transmitted')
+  })
+
+  it('keeps every other transition', () => {
+    expect(manualNextStatuses('authority', 'transmitted')).toEqual(['acknowledged'])
+    expect(manualNextStatuses('moderator', 'transmitted')).toEqual(['new'])
   })
 })

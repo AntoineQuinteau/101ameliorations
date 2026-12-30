@@ -30,7 +30,9 @@ import { AdminSelectionBar } from './AdminSelectionBar'
 import { BatchStatusDialog } from './BatchStatusDialog'
 import { batchTargetStatuses, selectionKey } from './batchSelection'
 import { SelectionCheckbox } from './SelectionCheckbox'
+import { TransmissionDialog } from './TransmissionDialog'
 import { useSelectAllResults, useSelectionExport } from './useBatchActions'
+import type { TransmissionSource } from './useTransmission'
 
 /** The admin selection (spec §6.6): the selected reports, by id, in the order
  * they were selected, tied to the filters and sort they were selected under
@@ -217,7 +219,25 @@ export function AdminReportTable() {
     changeStatusButtonRef.current?.focus()
   }
 
+  // Transmission (spec §6.6): moderators and admins, from the selection or
+  // from the commune filter. The source is captured when the dialog opens, so
+  // the dialog's list doesn't move under the moderator's feet.
+  const canTransmit = role === 'moderator' || role === 'admin'
+  const [transmissionSource, setTransmissionSource] = useState<TransmissionSource | null>(null)
+  const transmitButtonRef = useRef<HTMLButtonElement>(null)
+  const communeTransmitButtonRef = useRef<HTMLButtonElement>(null)
+
+  function closeTransmission() {
+    const fromSelection = transmissionSource?.kind === 'selection'
+    setTransmissionSource(null)
+    ;(fromSelection ? transmitButtonRef : communeTransmitButtonRef).current?.focus()
+  }
+
   const communes = useReportCommunes()
+  const filteredCommuneName = params.inseeCode
+    ? (communes.data?.find((commune) => commune.inseeCode === params.inseeCode)?.name ??
+      params.inseeCode)
+    : null
   const { data, isLoading, isError, isPlaceholderData, refetch } = useAdminReports(
     filters,
     sort,
@@ -435,6 +455,33 @@ export function AdminReportTable() {
         </button>
       </div>
 
+      {canTransmit && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button
+            ref={communeTransmitButtonRef}
+            type="button"
+            disabled={!params.inseeCode}
+            onClick={() => {
+              if (!params.inseeCode || !filteredCommuneName) return
+              setBatchSuccess(null)
+              setTransmissionSource({
+                kind: 'commune',
+                inseeCode: params.inseeCode,
+                name: filteredCommuneName,
+              })
+            }}
+            className="rounded-md border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:border-neutral-300 disabled:text-neutral-500 disabled:hover:bg-transparent"
+          >
+            {fr.admin.transmission.openForCommune}
+          </button>
+          {!params.inseeCode && (
+            <span className="text-xs text-neutral-500">
+              {fr.admin.transmission.chooseCommuneFirst}
+            </span>
+          )}
+        </div>
+      )}
+
       {batchSuccessText && (
         <p role="status" className="rounded-md bg-teal-50 p-3 text-sm text-teal-900">
           {batchSuccessText}
@@ -626,13 +673,19 @@ export function AdminReportTable() {
         <AdminSelectionBar
           count={selected.size}
           canChangeStatus={canChangeStatus}
+          canTransmit={canTransmit}
           isExporting={selectionExport.isPending}
           exportError={selectionExport.isError}
           unresolvedAddressCount={selectionExport.data?.unresolvedAddressCount ?? 0}
           changeStatusButtonRef={changeStatusButtonRef}
+          transmitButtonRef={transmitButtonRef}
           onChangeStatus={() => {
             setBatchSuccess(null)
             setIsBatchStatusOpen(true)
+          }}
+          onTransmit={() => {
+            setBatchSuccess(null)
+            setTransmissionSource({ kind: 'selection', reports: selectedReports })
           }}
           onExport={() => selectionExport.mutate(selectedReports)}
           onClear={() => setSelectedReports([])}
@@ -654,6 +707,18 @@ export function AdminReportTable() {
             })
           }}
           onClose={closeBatchStatus}
+        />
+      )}
+
+      {transmissionSource && (
+        <TransmissionDialog
+          source={transmissionSource}
+          onDone={(message) => {
+            if (transmissionSource.kind === 'selection') setSelectedReports([])
+            setTransmissionSource(null)
+            setBatchSuccess({ key: currentSelectionKey, text: message })
+          }}
+          onClose={closeTransmission}
         />
       )}
     </div>

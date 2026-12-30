@@ -3,27 +3,32 @@ import { fr } from '../../i18n/fr'
 
 /** The action bar of the admin selection (spec §6.6), shown as soon as one
  * report is selected: how many, and what can be done with them. Sticks to
- * the bottom of the screen so it stays in reach while scrolling the table.
- * "Transmettre" joins it with the transmission log (spec §9 step 11). */
+ * the bottom of the screen so it stays in reach while scrolling the table. */
 export function AdminSelectionBar({
   count,
   canChangeStatus,
+  canTransmit,
   isExporting,
   exportError,
   unresolvedAddressCount,
   changeStatusButtonRef,
+  transmitButtonRef,
   onChangeStatus,
+  onTransmit,
   onExport,
   onClear,
 }: {
   count: number
   canChangeStatus: boolean
+  canTransmit: boolean
   isExporting: boolean
   exportError: boolean
   /** Reports of the last export whose address could not be found. */
   unresolvedAddressCount: number
   changeStatusButtonRef: RefObject<HTMLButtonElement | null>
+  transmitButtonRef: RefObject<HTMLButtonElement | null>
   onChangeStatus: () => void
+  onTransmit: () => void
   onExport: () => void
   onClear: () => void
 }) {
@@ -44,6 +49,16 @@ export function AdminSelectionBar({
             className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
           >
             {fr.admin.selection.changeStatus}
+          </button>
+        )}
+        {canTransmit && (
+          <button
+            ref={transmitButtonRef}
+            type="button"
+            onClick={onTransmit}
+            className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          >
+            {fr.admin.selection.transmit}
           </button>
         )}
         <button
@@ -70,7 +85,7 @@ export function AdminSelectionBar({
       )}
       {unresolvedAddressCount > 0 && (
         <p role="status" className="text-sm text-amber-800">
-          {fr.admin.selection.exportMissingAddresses(unresolvedAddressCount)}
+          {fr.admin.transmissionCsv.missingAddresses(unresolvedAddressCount)}
         </p>
       )}
     </section>

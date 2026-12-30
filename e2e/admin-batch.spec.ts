@@ -113,21 +113,48 @@ test('a moderator exports a selection and changes its status by batch', async ({
   // Exporting changes nothing: the selection is still there.
   await expect(bar.getByText('3 signalements sélectionnés')).toBeVisible()
 
-  // Transmit two of them by batch.
+  // Transmit two of them: the dialog asks for a recipient, and confirming
+  // waits for the file to be downloaded, which freezes the list.
   await reportCheckbox(page, third).uncheck()
   await expect(bar.getByText('2 signalements sélectionnés')).toBeVisible()
+  await bar.getByRole('button', { name: 'Transmettre' }).click()
+  const transmission = page.getByRole('dialog', { name: 'Transmettre à une collectivité' })
+  await expect(transmission.getByText('2 nouveaux signalements, 0 relances')).toBeVisible()
+  const confirm = transmission.getByRole('button', { name: 'Confirmer l’envoi' })
+  await expect(confirm).toBeDisabled()
+  const recipient = `Mairie e2e ${Date.now()}`
+  await transmission.getByLabel('Destinataire').fill(recipient)
+  const transmissionDownload = page.waitForEvent('download')
+  await transmission.getByRole('button', { name: 'Télécharger le CSV' }).click()
+  await transmissionDownload
+  await expect(
+    transmission.getByText('La liste est figée sur le fichier téléchargé.'),
+  ).toBeVisible()
+  await expect(
+    transmission.getByText(
+      `2 signalements passeront à « Transmis », 0 relances seront enregistrées. Confirmez-vous avoir envoyé le fichier à ${recipient} ?`,
+    ),
+  ).toBeVisible()
+  await confirm.click()
+  await expect(transmission).toBeHidden()
+  await expect(
+    page.getByText(
+      `Transmission à ${recipient} enregistrée : 2 signalements transmis, 0 relances.`,
+    ),
+  ).toBeVisible()
+  await expect(bar).toBeHidden()
+
+  // "Transmis" is never offered by hand.
+  await pageCheckbox(page).check()
   await bar.getByRole('button', { name: 'Changer le statut' }).click()
   let dialog = page.getByRole('dialog', { name: 'Changer le statut de la sélection' })
-  await dialog.getByLabel('Nouveau statut').selectOption({ label: 'Transmis' })
-  await expect(dialog.getByText('2 signalements passeront à « Transmis ».')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Changer 2 statuts' }).click()
-  await expect(dialog).toBeHidden()
-  await expect(page.getByText('2 signalements sont passés à « Transmis ».')).toBeVisible()
-  await expect(bar).toBeHidden()
+  expect(
+    await dialog.getByLabel('Nouveau statut').locator('option:not([disabled])').allInnerTexts(),
+  ).not.toContain('Transmis')
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
 
   // Reject the page: the two transmitted reports may not be rejected, so the
   // dialog lists them apart and only the new one changes.
-  await pageCheckbox(page).check()
   await bar.getByRole('button', { name: 'Changer le statut' }).click()
   dialog = page.getByRole('dialog', { name: 'Changer le statut de la sélection' })
   await dialog.getByLabel('Nouveau statut').selectOption({ label: 'Rejeté' })

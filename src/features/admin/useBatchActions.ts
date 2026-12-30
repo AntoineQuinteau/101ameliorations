@@ -45,30 +45,34 @@ export function useBatchStatusChange() {
   })
 }
 
-/** Downloads the selection as the transmission CSV (spec §6.6), without
- * changing any status. Lines in reference order, the order an authority
- * would look a report up in. */
-export function useSelectionExport() {
-  return useMutation({
-    mutationFn: async (reports: readonly Report[]) => {
-      const sorted = [...reports].sort((a, b) => a.number - b.number)
-      const [extras, { addresses, unresolvedCount }] = await Promise.all([
-        fetchTransmissionCsvExtras(sorted.map((report) => report.id)),
-        resolveReportAddresses(sorted),
-      ])
-      const rows = sorted.map((report) => {
-        const reportExtras = extras.get(report.id)
-        if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
-        return { report, extras: reportExtras, address: addresses.get(report.id) ?? null }
-      })
-      downloadTextFile(
-        transmissionCsvFileName(sorted, new Date()),
-        'text/csv;charset=utf-8',
-        toTransmissionCsv(rows, window.location.origin),
-      )
-      // A failed address lookup never blocks the export (spec §6.6): the
-      // cells stay empty and the bar says how many.
-      return { unresolvedAddressCount: unresolvedCount }
-    },
+/** Downloads `reports` as the transmission CSV (spec §6.6). Lines in
+ * reference order, the order an authority would look a report up in.
+ * Returns how many reports were left without an address: a failed address
+ * lookup never blocks the download, its cells stay empty and the caller
+ * says how many. */
+export async function downloadTransmissionCsv(
+  reports: readonly Report[],
+): Promise<{ unresolvedAddressCount: number }> {
+  const sorted = [...reports].sort((a, b) => a.number - b.number)
+  const [extras, { addresses, unresolvedCount }] = await Promise.all([
+    fetchTransmissionCsvExtras(sorted.map((report) => report.id)),
+    resolveReportAddresses(sorted),
+  ])
+  const rows = sorted.map((report) => {
+    const reportExtras = extras.get(report.id)
+    if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
+    return { report, extras: reportExtras, address: addresses.get(report.id) ?? null }
   })
+  downloadTextFile(
+    transmissionCsvFileName(sorted, new Date()),
+    'text/csv;charset=utf-8',
+    toTransmissionCsv(rows, window.location.origin),
+  )
+  return { unresolvedAddressCount: unresolvedCount }
+}
+
+/** Downloads the selection as the transmission CSV, without changing any
+ * status. */
+export function useSelectionExport() {
+  return useMutation({ mutationFn: downloadTransmissionCsv })
 }

@@ -1,5 +1,5 @@
 import type { AdminReportFilters } from '../../api/admin'
-import { allowedNextStatuses, canChangeReportStatus } from '../../lib/reportTransitions'
+import { canChangeReportStatus, manualNextStatuses } from '../../lib/reportTransitions'
 import type { UserRole } from '../../types/profile'
 import { reportStatusSchema, type Report, type ReportStatus } from '../../types/report'
 import type { AdminSort } from './adminFilterParams'
@@ -21,7 +21,7 @@ export function batchTargetStatuses(
 ): ReportStatus[] {
   const targets = new Set<ReportStatus>()
   for (const status of new Set(reports.map((report) => report.status))) {
-    for (const target of allowedNextStatuses(role, status)) targets.add(target)
+    for (const target of manualNextStatuses(role, status)) targets.add(target)
   }
   return reportStatusSchema.options.filter((status) => targets.has(status))
 }

@@ -42,6 +42,14 @@ export function allowedNextStatuses(role: UserRole, fromStatus: ReportStatus): R
   return arrows.filter(([from]) => from === fromStatus).map(([, to]) => to)
 }
 
+/** The statuses a staff member can pick by hand — on the report detail or
+ * for a batch — from `fromStatus`: `allowedNextStatuses` without
+ * `transmitted`, which is reached only by a transmission (spec §3,
+ * transmit_reports()); change_report_status() refuses it. */
+export function manualNextStatuses(role: UserRole, fromStatus: ReportStatus): ReportStatus[] {
+  return allowedNextStatuses(role, fromStatus).filter((status) => status !== 'transmitted')
+}
+
 /** Whether `role` may move a report from `fromStatus` to `toStatus`. */
 export function canChangeReportStatus(
   role: UserRole,
