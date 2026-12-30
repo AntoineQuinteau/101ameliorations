@@ -50,7 +50,7 @@ describe('toTransmissionCsv', () => {
 
   it('writes the French headers in the spec order', () => {
     expect(lines(toTransmissionCsv([], 'https://101ameliorations.org'))[0]).toBe(
-      'Référence;Fiche;Créé le;Commune;Catégorie;Importance;Titre;Description;Solution proposée;Latitude;Longitude;Confirmations;Photos;Statut;Première transmission;Dernière transmission',
+      'Référence;Lien fiche;Latitude;Longitude;Adresse;Commune;Catégorie;Importance;Statut;Titre;Description;Créé le;Première transmission;Dernière transmission;Solution proposée;Confirmations;Photos',
     )
   })
 
@@ -64,23 +64,32 @@ describe('toTransmissionCsv', () => {
             firstTransmittedAt: '2026-10-03T08:00:00Z',
             lastTransmittedAt: '2026-12-19T09:30:00Z',
           },
+          address: '7 Avenue Jean Rostand',
         },
       ],
       'https://101ameliorations.org',
     )
     expect(lines(csv)[1]).toBe(
-      'S45783;https://101ameliorations.org/s45783;01/09/2026 12:00;Anglet;Trou / bosse ou chaussée abîmée;Élevée;Nid-de-poule;Grand trou;Reboucher;43,49;-1,47;3;2;Nouveau;03/10/2026 10:00;19/12/2026 10:30',
+      'S45783;https://101ameliorations.org/s45783;43,49;-1,47;7 Avenue Jean Rostand;Anglet;Trou / bosse ou chaussée abîmée;Élevée;Nouveau;Nid-de-poule;Grand trou;01/09/2026 12:00;03/10/2026 10:00;19/12/2026 10:30;Reboucher;3;2',
     )
   })
 
   it('leaves empty cells for what a report does not have', () => {
     const csv = toTransmissionCsv(
-      [{ report: makeReport({ communeName: null }), extras: noExtras }],
+      [{ report: makeReport({ communeName: null }), extras: noExtras, address: null }],
       'https://x.test',
     )
     expect(lines(csv)[1]).toBe(
-      'S45783;https://x.test/s45783;01/09/2026 12:00;;Trou / bosse ou chaussée abîmée;Élevée;Nid-de-poule;;;43,49;-1,47;3;0;Nouveau;;',
+      'S45783;https://x.test/s45783;43,49;-1,47;;;Trou / bosse ou chaussée abîmée;Élevée;Nouveau;Nid-de-poule;;01/09/2026 12:00;;;;3;0',
     )
+  })
+
+  it('leaves the address empty when there is no French address near the point', () => {
+    const csv = toTransmissionCsv(
+      [{ report: makeReport(), extras: noExtras, address: '' }],
+      'https://x.test',
+    )
+    expect(lines(csv)[1]).toContain(';-1,47;;Anglet;')
   })
 
   it('shows the precision of an "Autre" category', () => {
@@ -89,6 +98,7 @@ describe('toTransmissionCsv', () => {
         {
           report: makeReport({ category: 'category_7', categoryOther: 'Branche basse' }),
           extras: noExtras,
+          address: null,
         },
       ],
       'https://x.test',
@@ -97,14 +107,23 @@ describe('toTransmissionCsv', () => {
   })
 
   it('carries no author data', () => {
-    const csv = toTransmissionCsv([{ report: makeReport(), extras: noExtras }], 'https://x.test')
+    const csv = toTransmissionCsv(
+      [{ report: makeReport(), extras: noExtras, address: null }],
+      'https://x.test',
+    )
     expect(csv).not.toContain('Camille')
     expect(csv).not.toContain('u1')
   })
 
   it('quotes a field holding the separator, a quote or a line break', () => {
     const csv = toTransmissionCsv(
-      [{ report: makeReport({ description: 'Trou; "profond"\nà droite' }), extras: noExtras }],
+      [
+        {
+          report: makeReport({ description: 'Trou; "profond"\nà droite' }),
+          extras: noExtras,
+          address: null,
+        },
+      ],
       'https://x.test',
     )
     expect(csv).toContain(';"Trou; ""profond""\nà droite";')

@@ -59,6 +59,7 @@ export function TransmissionDialog({
   const [frozen, setFrozen] = useState<FrozenList | null>(null)
   const [isDownloading, setIsDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState(false)
+  const [unresolvedAddressCount, setUnresolvedAddressCount] = useState(0)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState(false)
 
@@ -101,7 +102,11 @@ export function TransmissionDialog({
     setDownloadError(false)
     setSubmitError(false)
     try {
-      await downloadTransmissionCsv([...current.toTransmit, ...current.reminders])
+      const { unresolvedAddressCount: unresolved } = await downloadTransmissionCsv([
+        ...current.toTransmit,
+        ...current.reminders,
+      ])
+      setUnresolvedAddressCount(unresolved)
       setFrozen({ toTransmit: current.toTransmit, reminders: current.reminders })
     } catch {
       setDownloadError(true)
@@ -262,6 +267,11 @@ export function TransmissionDialog({
             {isDownloading ? t.downloading : frozen ? t.downloadAgain : t.download}
           </button>
           {frozen && <p className="text-neutral-500">{t.frozen}</p>}
+          {frozen && unresolvedAddressCount > 0 && (
+            <p role="status" className="text-amber-800">
+              {fr.admin.transmissionCsv.missingAddresses(unresolvedAddressCount)}
+            </p>
+          )}
           {downloadError && (
             <p role="alert" className="text-red-700">
               {t.downloadError}

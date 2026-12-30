@@ -10,6 +10,7 @@ export function AdminSelectionBar({
   canTransmit,
   isExporting,
   exportError,
+  unresolvedAddressCount,
   changeStatusButtonRef,
   transmitButtonRef,
   onChangeStatus,
@@ -22,6 +23,8 @@ export function AdminSelectionBar({
   canTransmit: boolean
   isExporting: boolean
   exportError: boolean
+  /** Reports of the last export whose address could not be found. */
+  unresolvedAddressCount: number
   changeStatusButtonRef: RefObject<HTMLButtonElement | null>
   transmitButtonRef: RefObject<HTMLButtonElement | null>
   onChangeStatus: () => void
@@ -78,6 +81,11 @@ export function AdminSelectionBar({
       {exportError && (
         <p role="alert" className="text-sm text-red-700">
           {fr.admin.selection.exportError}
+        </p>
+      )}
+      {unresolvedAddressCount > 0 && (
+        <p role="status" className="text-sm text-amber-800">
+          {fr.admin.transmissionCsv.missingAddresses(unresolvedAddressCount)}
         </p>
       )}
     </section>

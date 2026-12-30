@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAdminReportsForSelection, type AdminReportFilters } from '../../api/admin'
 import { changeReportsStatus, fetchTransmissionCsvExtras } from '../../api/batch'
 import { adminReportKeys, reportKeys, statusChangeKeys } from '../../api/queryKeys'
+import { resolveReportAddresses } from '../../api/reportAddresses'
 import type { Report, ReportStatus } from '../../types/report'
 import { downloadTextFile } from '../../utils/download'
 import type { AdminSort } from './adminFilterParams'
@@ -45,20 +46,29 @@ export function useBatchStatusChange() {
 }
 
 /** Downloads `reports` as the transmission CSV (spec §6.6). Lines in
- * reference order, the order an authority would look a report up in. */
-export async function downloadTransmissionCsv(reports: readonly Report[]): Promise<void> {
+ * reference order, the order an authority would look a report up in.
+ * Returns how many reports were left without an address: a failed address
+ * lookup never blocks the download, its cells stay empty and the caller
+ * says how many. */
+export async function downloadTransmissionCsv(
+  reports: readonly Report[],
+): Promise<{ unresolvedAddressCount: number }> {
   const sorted = [...reports].sort((a, b) => a.number - b.number)
-  const extras = await fetchTransmissionCsvExtras(sorted.map((report) => report.id))
+  const [extras, { addresses, unresolvedCount }] = await Promise.all([
+    fetchTransmissionCsvExtras(sorted.map((report) => report.id)),
+    resolveReportAddresses(sorted),
+  ])
   const rows = sorted.map((report) => {
     const reportExtras = extras.get(report.id)
     if (!reportExtras) throw new Error(`missing CSV extras for report ${report.id}`)
-    return { report, extras: reportExtras }
+    return { report, extras: reportExtras, address: addresses.get(report.id) ?? null }
   })
   downloadTextFile(
     transmissionCsvFileName(sorted, new Date()),
     'text/csv;charset=utf-8',
     toTransmissionCsv(rows, window.location.origin),
   )
+  return { unresolvedAddressCount: unresolvedCount }
 }
 
 /** Downloads the selection as the transmission CSV, without changing any

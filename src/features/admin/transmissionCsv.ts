@@ -9,6 +9,9 @@ import { formatNumericDateTime } from '../../utils/formatDate'
 export interface TransmissionCsvRow {
   report: Report
   extras: TransmissionCsvExtras
+  /** House number and street (`reports.address`); `null` or `''` give an
+   * empty cell (not resolved, or no French address near the point). */
+  address: string | null
 }
 
 type ColumnKey = keyof typeof fr.admin.transmissionCsv.columns
@@ -16,11 +19,13 @@ type ColumnKey = keyof typeof fr.admin.transmissionCsv.columns
 /** The transmission CSV's columns, in the spec's order (§6.6): made to be
  * read by an authority, so labels rather than enum keys, and no personal
  * data (no author column). The link to the report page stands in for the
- * photos, which it shows up to date with the history and comments. */
+ * photos, which it shows up to date with the history and comments. The
+ * column order is the key order of `fr.admin.transmissionCsv.columns`. */
 function columns(siteOrigin: string): Array<CsvColumn<TransmissionCsvRow>> {
   const values: Record<ColumnKey, CsvColumn<TransmissionCsvRow>['value']> = {
     ref: ({ report }) => formatReportRef(report.number),
     link: ({ report }) => `${siteOrigin}${reportPath(report.number)}`,
+    address: ({ address }) => address || null,
     createdAt: ({ report }) => formatNumericDateTime(report.createdAt),
     commune: ({ report }) => report.communeName,
     category: ({ report }) => reportCategoryLabel(report),

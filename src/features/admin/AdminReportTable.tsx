@@ -676,6 +676,7 @@ export function AdminReportTable() {
           canTransmit={canTransmit}
           isExporting={selectionExport.isPending}
           exportError={selectionExport.isError}
+          unresolvedAddressCount={selectionExport.data?.unresolvedAddressCount ?? 0}
           changeStatusButtonRef={changeStatusButtonRef}
           transmitButtonRef={transmitButtonRef}
           onChangeStatus={() => {

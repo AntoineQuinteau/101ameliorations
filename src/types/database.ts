@@ -527,6 +527,7 @@ export type Database = {
       }
       reports: {
         Row: {
+          address: string | null
           author_id: string
           category: Database['public']['Enums']['report_category']
           category_other: string | null
@@ -551,6 +552,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           author_id: string
           category: Database['public']['Enums']['report_category']
           category_other?: string | null
@@ -574,6 +576,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          address?: string | null
           author_id?: string
           category?: Database['public']['Enums']['report_category']
           category_other?: string | null
@@ -732,6 +735,7 @@ export type Database = {
     Views: {
       reports_public: {
         Row: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -818,6 +822,7 @@ export type Database = {
           to_status: Database['public']['Enums']['report_status']
         }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -901,6 +906,7 @@ export type Database = {
       }
       create_report: {
         Args: {
+          address?: string
           category: Database['public']['Enums']['report_category']
           category_other?: string
           description: string
@@ -911,6 +917,7 @@ export type Database = {
           title: string
         }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -951,6 +958,7 @@ export type Database = {
         Returns: Database['public']['Enums']['user_role']
       }
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      fill_report_addresses: { Args: { p_items: Json }; Returns: number }
       find_commune: {
         Args: { point: unknown }
         Returns: {
@@ -990,6 +998,7 @@ export type Database = {
       reports_in_bbox: {
         Args: { max_lat: number; max_lng: number; min_lat: number; min_lng: number }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
@@ -1027,6 +1036,7 @@ export type Database = {
       reports_nearby: {
         Args: { origin_lat: number; origin_lng: number; radius_m: number }
         Returns: {
+          address: string | null
           author_display_name: string | null
           author_id: string
           author_organization: string | null
